@@ -12,10 +12,13 @@ Used by [rcrdk/utils](https://github.com/rcrdk/utils) and app templates — vend
 | ----- | ------ | --------- |
 | **Rules** | `.mdc` with YAML front matter | Cursor, Claude Code (via symlinks) |
 | **Commands** | `.md` slash commands | Cursor (`/rcrdk-*`) |
+| **Skills** | `SKILL.md` per skill directory | Cursor, Claude Code (via symlinks) |
 
 **Rules** cover TypeScript style, React patterns, testing, commits, security, docs upkeep, and [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp)–first discovery.
 
 **Commands** automate commits, test fixes, rule reviews, codebase indexing, and bootstrapping agent-kit in new repos.
+
+**Skills** bundle behavioral guidelines (e.g. [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md)) and symlink alongside optional skill submodules.
 
 ---
 
@@ -55,7 +58,9 @@ After linking:
 ```
 .cursor/rules    → agents/rules/     ← symlinks to agent-kit
 .cursor/commands → agents/commands/  ← symlinks to agent-kit
+.cursor/skills   → agents/skills/    ← agent-kit skills + optional submodules
 .claude/rules    → agents/rules/
+.claude/skills   → agents/skills/
 ```
 
 Reload Cursor if rules or commands do not appear.
@@ -77,14 +82,17 @@ Requires [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp).
 ```
 agent-kit/
 ├── rules/
+│   ├── required/        # non-overridable — all projects (linked last)
 │   ├── shared/          # 21 rules — all projects
 │   ├── utils/           # 8 overrides — rcrdk/utils
 │   └── <project>/       # per-app overrides (structure, docs, security, …)
+├── skills/
+│   └── karpathy-guidelines/   # bundled behavioral skill (MIT)
 └── commands/
     └── *.md             # 5 slash commands — all projects
 ```
 
-**Merge order for rules:** `shared/` first, then `rules/<project>/`. Project files **override** shared when the filename matches.
+**Merge order for rules:** `shared/` first, then `rules/<project>/`. Project files **override** shared when the filename matches. `required/` is linked last and **cannot** be overridden.
 
 **Commands** live at `commands/` root — same set for every consumer repo.
 
@@ -129,6 +137,14 @@ Templates live in `agent-kit/templates/`. Use `--dry-run` to preview, `--force-s
 
 ## Rules overview
 
+### Required (`rules/required/`)
+
+Non-overridable rules for every project that vendors agent-kit.
+
+| Rule | Purpose |
+| ---- | ------- |
+| [`ask-before-commit`](rules/required/ask-before-commit.mdc) | Never commit unless the user explicitly asks in the current turn |
+
 ### Shared (`rules/shared/`)
 
 Applied to every project that vendors agent-kit.
@@ -163,6 +179,12 @@ Each app repo sets `AGENT_KIT_PROJECT` in its `setup-agent-links.mjs` (e.g. `uti
 1. Create `rules/<project>/<name>.mdc`
 2. Same filename as a shared rule **replaces** the shared version at link time
 
+### New skill (bundled in agent-kit)
+
+1. Create `skills/<name>/SKILL.md` with YAML front matter (`name`, `description`)
+2. Document upstream source in [skills/README.md](skills/README.md) if vendored
+3. Run `pnpm setup:agent-links` in consumer repos after submodule bump
+
 ### New slash command
 
 1. Create `commands/<name>.md` with:
@@ -189,7 +211,8 @@ const AGENT_KIT_PROJECT = 'utils' // or your project key
 
 // Link rules: rules/shared/*.mdc + rules/<project>/*.mdc → agents/rules/
 // Link commands: commands/*.md → agents/commands/
-// Then: .cursor/rules → agents/rules, .cursor/commands → agents/commands
+// Link skills: skills/*/ → agents/skills/ (or .agents/skills/ with --skills)
+// Then: .cursor/rules → agents/rules, .cursor/commands → agents/commands, .cursor/skills → agents/skills
 ```
 
 See [rcrdk/utils `scripts/setup-agent-links.mjs`](https://github.com/rcrdk/utils/blob/main/scripts/setup-agent-links.mjs) for the full implementation.
@@ -199,11 +222,44 @@ See [rcrdk/utils `scripts/setup-agent-links.mjs`](https://github.com/rcrdk/utils
 ```gitignore
 .cursor/rules
 .cursor/commands
+.cursor/skills
 agents/rules/*.mdc
 agents/commands/rcrdk-*.md
+agents/skills/*
 ```
 
-Keep `agents/rules/README.md` and `agents/commands/README.md` committed as pointers to this repo.
+Keep `agents/rules/README.md`, `agents/commands/README.md`, and `agents/skills/README.md` committed as pointers to this repo.
+
+---
+
+## Ecosystem
+
+agent-kit is the **rules + commands** layer for rcrdk TypeScript/React repos. These tools complement it — not vendored inside agent-kit, but designed to work together:
+
+| Tool | Role | How it connects |
+| ---- | ---- | ---------------- |
+| [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp) | Local repo knowledge graph — calls, routes, architecture, semantic search | [`codebase-memory-first`](rules/shared/codebase-memory-first.mdc) rule; [`/rcrdk-index-codebase`](commands/rcrdk-index-codebase.md) command |
+| [Superpowers](https://github.com/obra/superpowers) | Agentic skills — brainstorming, TDD, planning, subagent-driven development, code review | Git submodule under `.agents/`; wire with `--skills` bootstrap or [saas-template `setup-agent-links`](https://github.com/rcrdk/saas-template/blob/main/scripts/setup-agent-links.mjs) |
+| [Karpathy Guidelines](https://github.com/multica-ai/andrej-karpathy-skills) | Agent behavior — clarify assumptions, minimal diffs, verifiable success criteria | Bundled in [`skills/karpathy-guidelines/`](skills/karpathy-guidelines/SKILL.md) (MIT) |
+
+### External skill submodules (optional)
+
+App templates may vendor **additional skill libraries** as git submodules under `.agents/` (e.g. Superpowers, payment SDK skills). Consumer `setup-agent-links.mjs` symlinks agent-kit's bundled `skills/` plus each submodule's `SKILL.md` (or `skills/` folder) into `agents/skills/` or `.agents/skills/` for Cursor discovery.
+
+Greenfield wiring:
+
+```bash
+node .agents/agent-kit/scripts/setup-consumer.mjs --project my-app --skills --add-submodule
+```
+
+Then add skill submodules:
+
+```bash
+git submodule add https://github.com/obra/superpowers.git .agents/superpowers
+pnpm setup:agent-links
+```
+
+Skill content stays in upstream repos — agent-kit only documents the wiring pattern.
 
 ---
 
@@ -211,8 +267,8 @@ Keep `agents/rules/README.md` and `agents/commands/README.md` committed as point
 
 | Resource | Link |
 | -------- | ---- |
-| Codebase Memory MCP | https://github.com/DeusData/codebase-memory-mcp |
-| rcrdk/utils | https://github.com/rcrdk/utils |
+| [indexes catalog](https://github.com/rcrdk/indexes) | Personal map of tools and workflows |
+| [saas-template](https://github.com/rcrdk/saas-template) | App template — agent-kit + skill submodules |
 | Cursor rules docs | https://cursor.com/docs/context/rules |
 
 ---

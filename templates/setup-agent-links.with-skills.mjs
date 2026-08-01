@@ -239,6 +239,7 @@ const setupAgentKitLinks = ({ linkDir, kitFolder, fileExtension, itemLabel, proj
 	const linkDirectoryPath = join(ROOT, linkDir)
 	const agentKitRootPath = join(ROOT, AGENT_KIT_PATH)
 	const sharedPath = join(agentKitRootPath, kitFolder, 'shared')
+	const requiredPath = join(agentKitRootPath, kitFolder, 'required')
 	const projectPath = projectAtRoot
 		? join(agentKitRootPath, kitFolder)
 		: join(agentKitRootPath, kitFolder, AGENT_KIT_PROJECT)
@@ -281,6 +282,14 @@ const setupAgentKitLinks = ({ linkDir, kitFolder, fileExtension, itemLabel, proj
 		}
 	}
 
+	const requiredFiles = listAgentKitFiles(requiredPath, fileExtension)
+
+	if (requiredFiles.length > 0) {
+		log.subtitle(`agent-kit ${itemLabel} required (${requiredFiles.length})`)
+
+		for (const fileName of requiredFiles) linkFile(fileName, 'required')
+	}
+
 	for (const entry of readdirSync(linkDirectoryPath, { withFileTypes: true })) {
 		if (entry.name === 'README.md') continue
 		if (!entry.isSymbolicLink()) continue
@@ -290,6 +299,26 @@ const setupAgentKitLinks = ({ linkDir, kitFolder, fileExtension, itemLabel, proj
 
 		rmSync(join(linkDirectoryPath, entry.name))
 		log.linkRemoved(relativeLink)
+	}
+}
+
+const setupAgentKitSkillLinks = (expectedLinks, claimedNames, reserveSkillName) => {
+	const agentKitSkillsPath = join(ROOT, AGENT_KIT_PATH, 'skills')
+
+	if (!existsSync(agentKitSkillsPath)) return
+
+	const skillNames = listSkillDirectories(agentKitSkillsPath)
+	if (skillNames.length === 0) return
+
+	log.subtitle(`agent-kit skills (${skillNames.length})`)
+
+	for (const skillName of skillNames) {
+		const linkName = reserveSkillName(skillName, 'agent-kit')
+		const relativeLink = `${SKILLS_LINK_DIR}/${linkName}`
+		const relativeTarget = relativeFromSkillsLinkDir('agent-kit', 'skills', skillName)
+
+		expectedLinks.set(relativeLink, relativeTarget)
+		setupManagedLink(relativeLink, relativeTarget)
 	}
 }
 
@@ -310,6 +339,8 @@ const setupSkillLinks = () => {
 		claimedNames.add(prefixedName)
 		return prefixedName
 	}
+
+	setupAgentKitSkillLinks(expectedLinks, claimedNames, reserveSkillName)
 
 	for (const agentSourcePath of listAgentSourcePaths()) {
 		const source = resolveSubmoduleSkillSource(agentSourcePath)

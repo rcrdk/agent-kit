@@ -35,6 +35,7 @@ const GITIGNORE_ENTRIES = [
 	'.cursor/commands',
 	'agents/rules/*.mdc',
 	'agents/commands/*.md',
+	'agents/skills/*',
 ]
 
 const PACKAGE_SCRIPTS = {
@@ -337,6 +338,12 @@ const main = () => {
 	writeFileIfNeeded({
 		path: join(consumerRoot, 'agents/commands/README.md'),
 		content: COMMANDS_README,
+		dryRun: options.dryRun,
+	})
+
+	writeFileIfNeeded({
+		path: join(consumerRoot, 'agents/skills/README.md'),
+		content: readTemplate('agents-skills-README.md'),
 		dryRun: options.dryRun,
 	})
 

@@ -11,6 +11,7 @@ Use this rule when creating or editing Cursor rules. It defines where rules live
 
 Rules live in the **[agent-kit](https://github.com/rcrdk/agent-kit)** repository, vendored at `.agents/agent-kit`:
 
+- `rules/required/` — all projects; linked last, cannot be overridden by project rules
 - `rules/shared/` — all projects
 - `rules/<project>/` — project overrides (this repo's key is set in `scripts/setup-agent-links.mjs`)
 
@@ -18,6 +19,7 @@ Consumer repos get **symlinks** in `agents/rules/` via `pnpm setup:agent-links`.
 
 ```
 agent-kit/                    # edit rules here
+├── rules/required/
 ├── rules/shared/
 └── rules/<project>/
 
@@ -75,7 +77,7 @@ alwaysApply: false
 
 ## 5. Checklist when creating a rule
 
-- [ ] File is in agent-kit `rules/shared/` or `rules/<project>/` with a `.mdc` extension.
+- [ ] File is in agent-kit `rules/required/`, `rules/shared/`, or `rules/<project>/` with a `.mdc` extension.
 - [ ] Filename is kebab-case and descriptive.
 - [ ] YAML front matter has `description`; set `globs` and `alwaysApply` as needed.
 - [ ] Body has a `# Rule Title` and clear instructions/examples.
