@@ -12,7 +12,6 @@ SCM **Generate commit message** reads the repo-root `.cursorrules` symlink (`age
 ## Header (subject line)
 
 - Format: `type(scope): subject` or `type: subject`
-- Max **100 characters**
 - Imperative mood, lowercase subject, no trailing period
 - Allowed types: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`, `wip`
 
