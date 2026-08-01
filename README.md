@@ -89,7 +89,7 @@ agent-kit/
 ├── skills/
 │   └── karpathy-guidelines/   # bundled behavioral skill (MIT)
 └── commands/
-    └── *.md             # 5 slash commands — all projects
+    └── *.md             # 6 slash commands — all projects
 ```
 
 **Merge order for rules:** `shared/` first, then `rules/<project>/`. Project files **override** shared when the filename matches. `required/` is linked last and **cannot** be overridden.
@@ -107,6 +107,7 @@ agent-kit/
 | [`/rcrdk-review-rules`](commands/rcrdk-review-rules.md) | Review branch changes against project rules; summarize fixes; ask before implementing |
 | [`/rcrdk-fix-tests`](commands/rcrdk-fix-tests.md) | Fix broken tests only; log-scoped or branch-aware discovery |
 | [`/rcrdk-setup-agent-kit`](commands/rcrdk-setup-agent-kit.md) | Bootstrap or refresh agent-kit — submodule add/update, scripts, gitignore, symlinks |
+| [`/rcrdk-setup-dx`](commands/rcrdk-setup-dx.md) | Install selected DX from rcrdk/utils — ESLint, Prettier, TS, EditorConfig, VS Code, Husky |
 
 Each command is a markdown file with YAML front matter (`name`, `description`).
 
