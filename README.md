@@ -200,7 +200,7 @@ See [rcrdk/utils `scripts/setup-agent-links.mjs`](https://github.com/rcrdk/utils
 .cursor/rules
 .cursor/commands
 agents/rules/*.mdc
-agents/commands/*.md
+agents/commands/rcrdk-*.md
 ```
 
 Keep `agents/rules/README.md` and `agents/commands/README.md` committed as pointers to this repo.
