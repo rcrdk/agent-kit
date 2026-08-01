@@ -194,7 +194,7 @@ const listAgentSourcePaths = () => {
 		.map((entry) => `.agents/${entry.name}`)
 		.filter((agentPath) => !fromGitmodulesSet.has(agentPath))
 
-	return [...fromGitmodules, ...localAgentPaths]
+	return [...fromGitmodules, ...localAgentPaths].filter((agentPath) => agentPath !== AGENT_KIT_PATH)
 }
 
 const relativeFromSkillsLinkDir = (...segments) => ['..', ...segments.filter(Boolean)].join('/')
