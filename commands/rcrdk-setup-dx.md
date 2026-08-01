@@ -5,7 +5,7 @@ description: Install selected DX tooling from rcrdk/utils — ESLint, Prettier, 
 
 # Set up developer experience (DX)
 
-When this command runs, install **selected** developer-experience tooling in the **current project**, using [rcrdk/utils](https://github.com/rcrdk/utils) as the canonical reference (`README-DX.md` and config files).
+When this command runs, install **selected** developer-experience tooling in the **current project**, using agent-kit [`templates/dx/`](../templates/dx/) (vendored from [rcrdk/utils](https://github.com/rcrdk/utils)) as the primary source, with GitHub raw as fallback.
 
 Do **not** commit unless the user explicitly asks. Do **not** push.
 
@@ -66,24 +66,24 @@ From the repository root (`git rev-parse --show-toplevel`):
 
 4. Detect test runner for **pre-push**: utils uses `pnpm test:run` (Vitest). If the project has no tests, omit `test:run` from pre-push or use the project's test script — **ask** if unclear.
 
-## Step 3 — Load canonical configs from utils
+## Step 3 — Load canonical configs
 
-Read upstream files from [rcrdk/utils](https://github.com/rcrdk/utils) (prefer local clone if available, else GitHub raw):
+**Prefer** `.agents/agent-kit/templates/dx/` (see [templates/dx/README.md](../templates/dx/README.md)). Fall back to a local [rcrdk/utils](https://github.com/rcrdk/utils) clone, then GitHub raw.
 
-| Module | Source paths |
-| ------ | ------------ |
-| typescript | `tsconfig.json` |
-| eslint | `eslint.config.mjs` |
-| prettier | `.prettierrc.json`, `.prettierignore` |
-| editorconfig | `.editorconfig` |
-| vscode | `.vscode/settings.json`, `.vscode/extensions.json`, `.vscode/README.md` |
-| commitlint | `commitlint.config.mjs` |
-| lint-staged | `.lintstagedrc.json` |
-| husky | `.husky/pre-commit`, `.husky/commit-msg`, `.husky/pre-push` |
-| package-scripts | `package.json` → `scripts` + relevant `devDependencies` |
-| readme-dx | `README-DX.md` |
+| Module | Template path(s) | Install as |
+| ------ | ---------------- | ---------- |
+| typescript | `tsconfig.json` | `tsconfig.json` |
+| eslint | `eslint.config.mjs` | `eslint.config.mjs` |
+| prettier | `prettierrc.json`, `prettierignore` | `.prettierrc.json`, `.prettierignore` |
+| editorconfig | `editorconfig` | `.editorconfig` |
+| vscode | `.vscode/settings.json`, `.vscode/extensions.json`, `.vscode/README.md` | same |
+| commitlint | `commitlint.config.mjs` | `commitlint.config.mjs` |
+| lint-staged | `lintstagedrc.json` | `.lintstagedrc.json` |
+| husky | `.husky/pre-commit`, `.husky/commit-msg`, `.husky/pre-push` | `.husky/` |
+| package-scripts | `package-scripts.json` | merge into `package.json` |
+| readme-dx | `README-DX.md` | `README-DX.md` |
 
-Also read [utils/README-DX.md](https://github.com/rcrdk/utils/blob/main/README-DX.md) for dependency versions and behavior.
+Also read `templates/dx/README-DX.md` (or [utils/README-DX.md](https://github.com/rcrdk/utils/blob/main/README-DX.md)) for dependency versions and behavior.
 
 ## Step 4 — Install selected modules
 
@@ -114,7 +114,8 @@ For each **selected** module, in dependency order:
 
 **prettier**
 
-- Copy `.prettierrc.json` and `.prettierignore`.
+- Copy `prettierrc.json` → `.prettierrc.json` and `prettierignore` → `.prettierignore`.
+- Keep `tailwindAttributes` regex for custom `*ClassName*` props: `["classes", "/.*ClassName.*/"]`.
 - Add devDependencies: `prettier`, `@ianvs/prettier-plugin-sort-imports`, `prettier-plugin-tailwindcss`, `prettier-plugin-sort-json`.
 
 **editorconfig**
@@ -124,7 +125,8 @@ For each **selected** module, in dependency order:
 **vscode**
 
 - Create `.vscode/` if missing.
-- Copy `settings.json` and `extensions.json` from utils.
+- Copy `settings.json` and `extensions.json` from templates.
+- Keep Tailwind IntelliSense `classAttributes`: `["class", "classes", "className", ".*ClassName.*"]` for custom `*ClassName*` props.
 - Copy or adapt `.vscode/README.md`.
 - If files exist, **merge** keys and extension IDs — do not wipe unrelated settings.
 
@@ -219,6 +221,7 @@ Do not fix the entire codebase unless the user asks — report error counts if t
 
 | Resource | Link |
 | -------- | ---- |
+| DX templates (primary) | [templates/dx/](../templates/dx/) |
 | utils DX guide | https://github.com/rcrdk/utils/blob/main/README-DX.md |
 | VS Code setup | https://github.com/rcrdk/utils/blob/main/.vscode/README.md |
 | saas-template DX | https://github.com/rcrdk/saas-template/blob/main/README-DX.md (extends utils with release-please) |

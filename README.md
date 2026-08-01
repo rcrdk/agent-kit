@@ -16,7 +16,7 @@ Used by [rcrdk/utils](https://github.com/rcrdk/utils) and app templates — vend
 
 **Rules** cover TypeScript style, React patterns, testing, commits, security, docs upkeep, and [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp)–first discovery.
 
-**Commands** automate commits, test fixes, rule reviews, codebase indexing, and bootstrapping agent-kit in new repos.
+**Commands** automate commits, test fixes, rule reviews, codebase indexing, DX setup, and bootstrapping or refreshing agent-kit in consumer repos.
 
 **Skills** bundle behavioral guidelines (e.g. [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md)) and symlink alongside optional skill submodules.
 
@@ -88,6 +88,8 @@ agent-kit/
 │   └── <project>/       # per-app overrides (structure, docs, security, …)
 ├── skills/
 │   └── karpathy-guidelines/   # bundled behavioral skill (MIT)
+├── templates/
+│   └── dx/                    # vendored rcrdk/utils DX configs (for /rcrdk-setup-dx)
 └── commands/
     └── *.md             # 6 slash commands — all projects
 ```
@@ -124,6 +126,9 @@ node .agents/agent-kit/scripts/setup-consumer.mjs --project my-app
 # Greenfield — add submodule and wire everything
 node .agents/agent-kit/scripts/setup-consumer.mjs --project my-app --add-submodule
 
+# Refresh existing consumer — fetch agent-kit main, re-init submodules, regenerate scripts
+node .agents/agent-kit/scripts/setup-consumer.mjs --project my-app --update
+
 # App template with skill submodules under .agents/
 node .agents/agent-kit/scripts/setup-consumer.mjs --project my-app --skills --add-submodule
 ```
@@ -132,7 +137,7 @@ Or in Cursor (after agent-kit is available in the repo): `/rcrdk-setup-agent-kit
 
 The script writes `scripts/setup-submodules.mjs`, `scripts/setup-agent-links.mjs`, gitignore entries, README stubs, `agents/commit-messages.cursorrules`, and `package.json` `setup:*` scripts, then runs symlink setup.
 
-Templates live in `agent-kit/templates/`. Use `--dry-run` to preview, `--force-scripts` to regenerate consumer scripts.
+Templates live in `agent-kit/templates/` (`templates/dx/` for DX configs used by `/rcrdk-setup-dx`). Use `--dry-run` to preview, `--force-scripts` to regenerate consumer scripts.
 
 ---
 
@@ -198,7 +203,8 @@ Each app repo sets `AGENT_KIT_PROJECT` in its `setup-agent-links.mjs` (e.g. `uti
    ```
 
 2. Document workflow in the markdown body
-3. Run `pnpm setup:agent-links` in consumer repos after submodule bump
+3. Update consumer `agents/commands.md` and `agents/README.md` in utils, saas-template, and indexes catalog when the command ships
+4. Run `pnpm setup:agent-links` in consumer repos after submodule bump
 
 ---
 
