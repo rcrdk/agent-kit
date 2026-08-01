@@ -77,21 +77,29 @@ Do not proceed to indexing until the user confirms MCP works or re-runs this com
 1. Use the workspace / git repository root (prefer `git rev-parse --show-toplevel` when inside a git repo).
 2. Pass an **absolute** path to `index_repository.repo_path`.
 
-## Step 3 — Ensure `.codebase-memory/` is gitignored
+## Step 3 — Gitignore the index folder (required before indexing)
 
-The MCP may write artifacts under `.codebase-memory/` (e.g. `graph.db.zst` when persistence is enabled).
+Codebase Memory MCP writes local artifacts under **`.codebase-memory/`** at the repo root (e.g. `graph.db.zst` when `persistence: true`). This folder must **never** be committed.
 
-1. Read `.gitignore` at the repo root.
-2. If `.codebase-memory/` is **not** already ignored, append:
+**Do not proceed to Step 4 until this step is complete.**
 
-   ```
-   # Codebase Memory MCP artifacts (local index cache)
+1. Read `.gitignore` at the repo root (create the file if missing).
+2. If `.codebase-memory/` is **not** already ignored (check for `.codebase-memory/` or `.codebase-memory` entries), **append**:
+
+   ```gitignore
+   # Codebase Memory MCP (local index — see /rcrdk-index-codebase)
    .codebase-memory/
    ```
 
-3. Stage only `.gitignore` if the user asked to commit; otherwise leave the change unstaged and mention it in the summary.
+3. If `.codebase-memory/` already exists and is **tracked** by git, untrack it without deleting local files:
 
-Do **not** add `.codebase-memory/` to the repo — it is local cache unless the team explicitly chooses otherwise.
+   ```bash
+   git rm -r --cached .codebase-memory 2>/dev/null || true
+   ```
+
+4. Do **not** stage or commit `.gitignore` unless the user explicitly asked to commit in this invocation. Mention the change in the Step 5 summary.
+
+**Hard rule:** never add `.codebase-memory/` or its contents to the repository — local cache only, unless the user explicitly overrides this in the same turn.
 
 ## Step 4 — Index or reindex
 
@@ -99,7 +107,7 @@ Do **not** add `.codebase-memory/` to the repo — it is local cache unless the 
 2. Call **`index_repository`**:
    - `repo_path`: absolute path from Step 2
    - `mode`: `full` (default) — use `moderate` or `fast` only if the user asks or the repo is extremely large and timing matters
-   - `persistence`: `false` unless the user explicitly wants a committed team artifact (still keep `.codebase-memory/` gitignored unless they say otherwise)
+   - `persistence`: `false` unless the user explicitly wants a team-shared artifact under `.codebase-memory/` (folder stays gitignored either way)
 3. Reindexing uses the same call — `index_repository` refreshes an existing graph.
 
 ## Step 5 — Verify and summarize
@@ -114,9 +122,17 @@ Do **not** add `.codebase-memory/` to the repo — it is local cache unless the 
 - **Path**: <absolute repo_path>
 - **Mode**: full
 - **MCP**: codebase-memory-mcp ✓
-- **.gitignore**: .codebase-memory/ <added | already present>
+- **Index folder**: `.codebase-memory/` (local only)
+- **.gitignore**: `.codebase-memory/` <added | already present | untracked from git index>
 
 Agents should query Codebase Memory before broad filesystem search (see `codebase-memory-first` rule).
 ```
 
 If indexing fails, include the MCP error text and link to https://github.com/DeusData/codebase-memory-mcp#installation for troubleshooting.
+
+## Hard boundaries
+
+1. Do not call `index_repository` until `.codebase-memory/` is in `.gitignore` (Step 3).
+2. Do not commit or push unless the user explicitly asks.
+3. Do not commit `.codebase-memory/` contents — only `.gitignore` may be committed when asked.
+4. Do not modify `.cursor/mcp.json` unless the user asks to fix MCP configuration.
