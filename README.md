@@ -1,8 +1,8 @@
-# agent-kit
+# 🤖 Agent Kit
 
-Shared **Cursor rules** and **slash commands** for TypeScript / React projects. One submodule, consistent agent behavior across repos.
+Shared **Cursor rules**, **slash commands**, and **skills** for rcrdk TypeScript / React projects. One git submodule keeps agent behavior consistent across repos — rules in `.mdc`, workflows as `/rcrdk-*` commands, and bundled skills symlinked into Cursor and Claude Code.
 
-Used by [rcrdk/utils](https://github.com/rcrdk/utils) and app templates — vendored at `.agents/agent-kit` and wired into `.cursor/rules` and `.cursor/commands` via `setup-agent-links`.
+Used by [rcrdk/utils](https://github.com/rcrdk/utils) and app templates — vendored at `.agents/agent-kit` and wired into `.cursor/rules`, `.cursor/commands`, and `.cursor/skills` via `setup-agent-links`.
 
 ---
 
@@ -106,7 +106,7 @@ agent-kit/
 | [`/rcrdk-index-codebase`](commands/rcrdk-index-codebase.md) | Index or reindex with Codebase Memory MCP; verify install; gitignore `.codebase-memory/` |
 | [`/rcrdk-review-rules`](commands/rcrdk-review-rules.md) | Review branch changes against project rules; summarize fixes; ask before implementing |
 | [`/rcrdk-fix-tests`](commands/rcrdk-fix-tests.md) | Fix broken tests only; log-scoped or branch-aware discovery |
-| [`/rcrdk-setup-agent-kit`](commands/rcrdk-setup-agent-kit.md) | Bootstrap agent-kit in a repo — submodule, scripts, gitignore, symlinks |
+| [`/rcrdk-setup-agent-kit`](commands/rcrdk-setup-agent-kit.md) | Bootstrap or refresh agent-kit — submodule add/update, scripts, gitignore, symlinks |
 
 Each command is a markdown file with YAML front matter (`name`, `description`).
 
@@ -217,18 +217,28 @@ const AGENT_KIT_PROJECT = 'utils' // or your project key
 
 See [rcrdk/utils `scripts/setup-agent-links.mjs`](https://github.com/rcrdk/utils/blob/main/scripts/setup-agent-links.mjs) for the full implementation.
 
-**Gitignore** in consumer repos (generated symlinks):
+**Gitignore** in consumer repos (generated symlinks and local agent data — merged by `setup-consumer.mjs`):
 
 ```gitignore
+# Agent symlinks and generated links (local only)
 .cursor/rules
-.cursor/commands
 .cursor/skills
+.cursor/commands
+.claude/rules
+.claude/skills
+CLAUDE.md
+.cursorrules
 agents/rules/*.mdc
 agents/commands/rcrdk-*.md
-agents/skills/*
+agents/skills/*              # utils layout — omit when using .agents/skills/
+!agents/skills/README.md
+.agents/skills/              # saas-template layout (--skills bootstrap)
+
+# Codebase Memory MCP (local index — see /rcrdk-index-codebase)
+.codebase-memory/
 ```
 
-Keep `agents/rules/README.md`, `agents/commands/README.md`, and `agents/skills/README.md` committed as pointers to this repo.
+Keep `agents/rules/README.md`, `agents/commands/README.md`, and `agents/skills/README.md` committed as pointers to this repo. Keep `agents/commit-messages.cursorrules` committed (real file, not a symlink).
 
 ---
 
