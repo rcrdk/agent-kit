@@ -11,6 +11,7 @@
  *   --project <key>       Required. agent-kit rules/<key>/ folder (kebab-case)
  *   --skills              Use .agents/skills layout for skill submodules
  *   --add-submodule       Run git submodule add when .agents/agent-kit is missing
+ *   --update              Fetch latest agent-kit (origin/main) and re-init all submodules
  *   --submodule-url <url> Submodule URL (default: git@github.com:rcrdk/agent-kit.git)
  *   --force-scripts       Overwrite scripts/setup-*.mjs from templates
  *   --dry-run             Print planned changes without writing
@@ -28,14 +29,32 @@ const DEFAULT_SUBMODULE_URL = 'git@github.com:rcrdk/agent-kit.git'
 const AGENT_KIT_PATH = '.agents/agent-kit'
 const PROJECT_KEY_PATTERN = /^[a-z][a-z0-9-]*$/
 
-const GITIGNORE_ENTRIES = [
+const GITIGNORE_ENTRIES_BASE = [
 	'# Agent symlinks and generated links (local only)',
 	'.cursor/rules',
 	'.cursor/skills',
 	'.cursor/commands',
+	'.claude/rules',
+	'.claude/skills',
+	'CLAUDE.md',
+	'.cursorrules',
 	'agents/rules/*.mdc',
-	'agents/commands/*.md',
-	'agents/skills/*',
+	'agents/commands/rcrdk-*.md',
+]
+
+const GITIGNORE_ENTRIES_SKILLS_LAYOUT = ['.agents/skills/']
+
+const GITIGNORE_ENTRIES_SKILLS_AGENTS = ['agents/skills/*', '!agents/skills/README.md']
+
+const GITIGNORE_ENTRIES_CODEBASE_MEMORY = [
+	'# Codebase Memory MCP (local index — see /rcrdk-index-codebase)',
+	'.codebase-memory/',
+]
+
+const buildGitignoreEntries = (skills) => [
+	...GITIGNORE_ENTRIES_BASE,
+	...(skills ? GITIGNORE_ENTRIES_SKILLS_LAYOUT : GITIGNORE_ENTRIES_SKILLS_AGENTS),
+	...GITIGNORE_ENTRIES_CODEBASE_MEMORY,
 ]
 
 const PACKAGE_SCRIPTS = {
@@ -58,6 +77,7 @@ const parseArgs = (argv) => {
 		project: null,
 		skills: false,
 		addSubmodule: false,
+		update: false,
 		submoduleUrl: DEFAULT_SUBMODULE_URL,
 		forceScripts: false,
 		dryRun: false,
@@ -80,6 +100,11 @@ const parseArgs = (argv) => {
 
 		if (arg === '--add-submodule') {
 			options.addSubmodule = true
+			continue
+		}
+
+		if (arg === '--update') {
+			options.update = true
 			continue
 		}
 
@@ -286,6 +311,55 @@ const ensureSubmodule = (consumerRoot, submoduleUrl, addSubmodule, dryRun) => {
 	console.log(`  + ${AGENT_KIT_PATH} submodule added`)
 }
 
+const updateAgentKitSubmodule = (consumerRoot, dryRun) => {
+	const submodulePath = join(consumerRoot, AGENT_KIT_PATH)
+
+	if (!existsSync(submodulePath)) {
+		console.log(`  ! ${AGENT_KIT_PATH} not found — skip update (use --add-submodule on fresh install)`)
+		return
+	}
+
+	const initResult = spawnSync('git', ['submodule', 'update', '--init', AGENT_KIT_PATH], {
+		cwd: consumerRoot,
+		stdio: 'inherit',
+	})
+
+	if (initResult.status !== 0) {
+		throw new Error('git submodule update --init failed for agent-kit')
+	}
+
+	if (dryRun) {
+		console.log(`  [dry-run] fetch origin/main in ${AGENT_KIT_PATH} and checkout`)
+		return
+	}
+
+	const fetchResult = spawnSync('git', ['fetch', 'origin', 'main'], {
+		cwd: submodulePath,
+		stdio: 'inherit',
+	})
+
+	if (fetchResult.status !== 0) {
+		throw new Error('git fetch origin main failed in agent-kit submodule')
+	}
+
+	const checkoutResult = spawnSync('git', ['checkout', 'FETCH_HEAD'], {
+		cwd: submodulePath,
+		stdio: 'inherit',
+	})
+
+	if (checkoutResult.status !== 0) {
+		throw new Error('git checkout FETCH_HEAD failed in agent-kit submodule')
+	}
+
+	const shaResult = spawnSync('git', ['rev-parse', '--short', 'HEAD'], {
+		cwd: submodulePath,
+		encoding: 'utf8',
+	})
+
+	const sha = shaResult.stdout?.trim() ?? 'unknown'
+	console.log(`  ↻ ${AGENT_KIT_PATH} updated to origin/main (${sha})`)
+}
+
 const warnIfProjectRulesMissing = (consumerRoot, project) => {
 	const projectRulesPath = join(consumerRoot, AGENT_KIT_PATH, 'rules', project)
 
@@ -319,14 +393,17 @@ const main = () => {
 	console.log(`  root:    ${consumerRoot}`)
 	console.log(`  project: ${options.project}`)
 	console.log(`  skills:  ${options.skills ? 'yes (.agents/skills)' : 'no (agents/skills)'}`)
+	if (options.update) console.log('  update:  yes (fetch agent-kit + re-init submodules)')
 	if (options.dryRun) console.log('  mode:    dry-run\n')
 	else console.log('')
 
 	ensureSubmodule(consumerRoot, options.submoduleUrl, options.addSubmodule, options.dryRun)
 
-	const gitignoreEntries = options.skills
-		? [...GITIGNORE_ENTRIES, '.agents/skills/']
-		: GITIGNORE_ENTRIES
+	if (options.update) {
+		updateAgentKitSubmodule(consumerRoot, options.dryRun)
+	}
+
+	const gitignoreEntries = buildGitignoreEntries(options.skills)
 	mergeGitignore(consumerRoot, options.dryRun, gitignoreEntries)
 
 	writeFileIfNeeded({
