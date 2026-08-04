@@ -60,6 +60,7 @@ After linking:
 .cursor/commands → agents/commands/  ← symlinks to agent-kit
 .cursor/skills   → agents/skills/    ← agent-kit skills + optional submodules
 .claude/rules    → agents/rules/
+.claude/commands → agents/commands/
 .claude/skills   → agents/skills/
 ```
 
@@ -232,6 +233,7 @@ See [rcrdk/utils `scripts/setup-agent-links.mjs`](https://github.com/rcrdk/utils
 .cursor/skills
 .cursor/commands
 .claude/rules
+.claude/commands
 .claude/skills
 CLAUDE.md
 .cursorrules

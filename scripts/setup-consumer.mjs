@@ -35,6 +35,7 @@ const GITIGNORE_ENTRIES_BASE = [
 	'.cursor/skills',
 	'.cursor/commands',
 	'.claude/rules',
+	'.claude/commands',
 	'.claude/skills',
 	'CLAUDE.md',
 	'.cursorrules',

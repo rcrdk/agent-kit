@@ -84,6 +84,7 @@ const LINKS = [
 	{ link: '.cursor/commands', target: '../agents/commands' },
 	{ link: '.claude/rules', target: '../agents/rules' },
 	{ link: '.claude/skills', target: '../.agents/skills' },
+	{ link: '.claude/commands', target: '../agents/commands' },
 	{ link: 'CLAUDE.md', target: 'AGENTS.md' },
 	{ link: '.cursorrules', target: 'agents/commit-messages.cursorrules' },
 ]
@@ -393,7 +394,7 @@ const setupSkillLinks = () => {
 }
 
 const removeStaleGitIndexEntries = () => {
-	const stalePaths = ['.cursor/rules', '.cursor/commands', '.cursor/skills', 'agents/rules', 'agents/commands']
+	const stalePaths = ['.cursor/rules', '.cursor/commands', '.cursor/skills', '.claude/commands', 'agents/rules', 'agents/commands']
 
 	for (const stalePath of stalePaths) {
 		const listResult = spawnSync('git', ['ls-files', stalePath], { cwd: ROOT, encoding: 'utf8' })
