@@ -1,6 +1,8 @@
 ---
 name: rcrdk-setup-dx
 description: Install selected DX tooling from rcrdk/utils — ESLint, Prettier, TypeScript, EditorConfig, VS Code, Husky, commitlint
+argument-hint: "[tools to install, e.g. eslint prettier husky]"
+allowed-tools: Bash, Read, Edit, Write, Glob, Grep
 ---
 
 # Set up developer experience (DX)
@@ -47,7 +49,7 @@ If the user already named modules in the invocation (e.g. “install eslint and 
 
 From the repository root (`git rev-parse --show-toplevel`):
 
-1. Read `package.json` — package manager (`pnpm` preferred in rcrdk repos), existing scripts, devDependencies.
+1. Read `package.json` — resolve the package manager (`packageManager` field, then lockfile: `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `package-lock.json`), existing scripts, devDependencies. Every command below is written with `<pm>` / `<run>` — substitute the detected one (`pnpm x`, `yarn x`, `npm run x`, `bun run x`). See [package-installation](../rules/package-installation.mdc).
 2. Note which config files **already exist** (do not overwrite without confirmation):
 
    | Module | Paths |
@@ -64,7 +66,7 @@ From the repository root (`git rev-parse --show-toplevel`):
 
 3. Detect source layout: default lint glob is `src/**/*.{ts,tsx}` (utils). If the project uses a different app root, adjust ESLint `files` / script globs accordingly and say so in the summary.
 
-4. Detect test runner for **pre-push**: utils uses `pnpm test:run` (Vitest). If the project has no tests, omit `test:run` from pre-push or use the project's test script — **ask** if unclear.
+4. Detect the test runner for **pre-push** (`devDependencies`: `vitest` or `jest` — see [test-runner](../rules/test-runner.mdc)) and use the project's single-run script. If the project has no tests, omit `test:run` from pre-push — **ask** if unclear.
 
 ## Step 3 — Load canonical configs
 
@@ -143,12 +145,12 @@ For each **selected** module, in dependency order:
 
 **husky**
 
-- Run `pnpm exec husky init` (or `npx husky init`) if `.husky/` is missing.
+- Run `<pm> exec husky init` (or `npx husky init`) if `.husky/` is missing.
 - Write hooks from utils:
-  - `pre-commit` → `pnpm lint-staged`
-  - `commit-msg` → `pnpm commitlint --edit "$1"`
-  - `pre-push` → `pnpm typecheck && pnpm test:run` (adapt test script if needed)
-- Set `"prepare": "husky"` in `package.json` (merge with existing `prepare` — utils uses `"prepare": "pnpm setup:submodules && husky"` when agent-kit is present; append `husky` rather than replace agent setup).
+  - `pre-commit` → `<run> lint-staged`
+  - `commit-msg` → `<run> commitlint --edit "$1"`
+  - `pre-push` → `<run> typecheck && <run> test:run` (adapt to the project's test script)
+- Set `"prepare": "husky"` in `package.json` (merge with existing `prepare` — with agent-kit present it becomes `"<run> setup:submodules && husky"`; append `husky` rather than replace agent setup).
 
 **package-scripts**
 
@@ -171,10 +173,10 @@ Merge into `package.json` `scripts` (skip if script exists with different comman
 After adding devDependencies, run:
 
 ```bash
-pnpm install
+<pm> install
 ```
 
-Use `pnpm add -D <packages>` for new deps. Match utils versions when reasonable; bump patch/minor only if the project's Next/React versions require it.
+Use the project's dev-dependency add command (`<pm> add -D <packages>`) for new deps. Match utils versions when reasonable; bump patch/minor only if the project's Next/React versions require it.
 
 ## Step 5 — Verify
 
@@ -182,9 +184,9 @@ For each installed module, run when applicable:
 
 | Module | Verify |
 | ------ | ------ |
-| eslint | `pnpm lint` (or `pnpm lint:fix` if fixing existing codebase is in scope — ask first) |
-| prettier | `pnpm format:check` |
-| typescript | `pnpm typecheck` |
+| eslint | `<run> lint` (or `<run> lint:fix` if fixing the existing codebase is in scope — ask first) |
+| prettier | `<run> format:check` |
+| typescript | `<run> typecheck` |
 | husky | `ls .husky` and confirm hooks are executable |
 | vscode | Confirm `.vscode/settings.json` and `extensions.json` exist |
 
@@ -198,13 +200,13 @@ Do not fix the entire codebase unless the user asks — report error counts if t
 - **Installed**: <comma-separated module IDs>
 - **Skipped** (user choice): <list>
 - **Already present** (merged / left unchanged): <list>
-- **Package manager**: pnpm
-- **Verify**: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`
+- **Package manager**: <detected>
+- **Verify**: `<run> lint`, `<run> format:check`, `<run> typecheck`
 
 ### Next steps
 
 1. Reload Cursor / VS Code; accept **Install Recommended Extensions**.
-2. Run `pnpm install` if hooks were not enabled yet.
+2. Run `<pm> install` if hooks were not enabled yet.
 3. Commit config files when ready.
 4. See `README-DX.md` (if installed) for day-to-day usage.
 ```

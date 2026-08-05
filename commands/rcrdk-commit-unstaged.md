@@ -1,6 +1,8 @@
 ---
 name: rcrdk-commit-unstaged
 description: Commit staged files first, then unstaged/untracked as small layer-bucket Conventional Commits; tests last and separate
+argument-hint: "[optional path or scope to limit the commits]"
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git restore:*), Read, Glob, Grep
 ---
 
 # Commit unstaged files
@@ -38,7 +40,7 @@ When `git diff --cached` has changes:
 
 Prefer project rules in this order:
 
-1. `.cursorrules`, `agents/commit-messages.cursorrules`, agent-kit `rules/<project>/commit-messages.mdc`
+1. `.cursorrules`, `agents/commit-messages.cursorrules`, agent-kit `rules/commit-messages.mdc`
 2. `AGENTS.md` / `CLAUDE.md` commit sections
 3. `commitlint` config if present
 4. Fallback: Conventional Commits (`type(scope): subject`)

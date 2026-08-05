@@ -1,6 +1,8 @@
 ---
 name: rcrdk-setup-agent-kit
-description: Bootstrap or refresh agent-kit — submodule add/update, scripts, gitignore, symlinks, and pnpm setup:agents
+description: Bootstrap or refresh agent-kit — submodule add/update, scripts, gitignore, symlinks, and setup:agents
+argument-hint: "[--skills] [--update] [--dry-run]"
+allowed-tools: Bash, Read, Edit, Write, Glob, Grep
 ---
 
 # Set up or refresh agent-kit in this project
@@ -13,7 +15,7 @@ Do **not** commit unless the user explicitly asks. Do **not** push.
 
 ## Goal
 
-Make (or keep) this repo a standard agent-kit consumer so rules, commands, and bundled skills come from `.agents/agent-kit` and `pnpm setup:agents` keeps symlinks current.
+Make (or keep) this repo a standard agent-kit consumer so rules, commands, and bundled skills come from `.agents/agent-kit` and the `setup:agents` script keeps symlinks current.
 
 ## Step 0 — Detect install state
 
@@ -23,20 +25,11 @@ Make (or keep) this repo a standard agent-kit consumer so rules, commands, and b
 | **Installed** | `.agents/agent-kit/` exists | Refresh — update submodules + re-link |
 | **Partial** | Submodule present but missing `scripts/setup-agent-links.mjs` | Repair — run setup without `--add-submodule` |
 
-When **installed**, prefer **refresh** behavior (do not re-add the submodule). Infer the project key and layout from existing files before asking the user (see Step 1).
+When **installed**, prefer **refresh** behavior (do not re-add the submodule). Infer the layout from existing files before asking the user.
 
-## Step 1 — Confirm project key
+There is **no project key**. agent-kit rules are flat and apply to every repo; the setup script detects the package manager (lockfile / `packageManager` field) and the test runner (`devDependencies`) on its own.
 
-The **project key** selects `rules/<key>/` overrides inside agent-kit (kebab-case).
-
-1. If the user provided a key in this invocation, use it.
-2. If **installed**, read `AGENT_KIT_PROJECT` from `scripts/setup-agent-links.mjs` when present.
-3. Otherwise infer from repo name (folder basename, lowercased, non-alphanumeric → `-`), e.g. `my-saas-app`.
-4. If inference is ambiguous or the key may not exist in agent-kit yet, **ask once** before proceeding.
-
-Known keys today: `utils`, `saas-template`. New apps need `rules/<key>/` added in agent-kit (can be empty initially — shared rules still apply).
-
-## Step 2 — Detect layout
+## Step 1 — Detect layout
 
 Check whether this repo uses **skill submodules** under `.agents/` (e.g. superpowers, payment skills):
 
@@ -57,7 +50,7 @@ Also check:
 | `agents/rules/*.mdc` tracked in git | Legacy — setup removes stale index entries |
 | `.gitmodules` with entries beyond agent-kit | Skill submodules — re-init on refresh |
 
-## Step 3 — Run setup script
+## Step 2 — Run setup script
 
 From the **repository root** (`git rev-parse --show-toplevel`):
 
@@ -66,7 +59,7 @@ From the **repository root** (`git rev-parse --show-toplevel`):
 Pull latest agent-kit, re-init all submodules to recorded SHAs, sync consumer files, refresh symlinks:
 
 ```bash
-node .agents/agent-kit/scripts/setup-consumer.mjs --project <key> [--skills] --update
+node .agents/agent-kit/scripts/setup-consumer.mjs [--skills] --update
 ```
 
 Use this when the user runs `/rcrdk-setup-agent-kit` on an existing consumer (even if they only said "update" or "refresh").
@@ -74,7 +67,7 @@ Use this when the user runs `/rcrdk-setup-agent-kit` on an existing consumer (ev
 ### B) Fresh install — submodule not present yet
 
 ```bash
-node .agents/agent-kit/scripts/setup-consumer.mjs --project <key> [--skills] --add-submodule
+node .agents/agent-kit/scripts/setup-consumer.mjs [--skills] --add-submodule
 ```
 
 Default submodule URL: `git@github.com:rcrdk/agent-kit.git`. Use `--submodule-url https://github.com/rcrdk/agent-kit.git` if SSH is unavailable.
@@ -84,7 +77,7 @@ Default submodule URL: `git@github.com:rcrdk/agent-kit.git`. Use `--submodule-ur
 When `setup-agent-links.mjs` or `setup-submodules.mjs` drifted from agent-kit templates:
 
 ```bash
-node .agents/agent-kit/scripts/setup-consumer.mjs --project <key> [--skills] --force-scripts [--update]
+node .agents/agent-kit/scripts/setup-consumer.mjs [--skills] --force-scripts [--update]
 ```
 
 Ask before `--force-scripts` unless the user explicitly asked to refresh scripts.
@@ -92,7 +85,7 @@ Ask before `--force-scripts` unless the user explicitly asked to refresh scripts
 ### D) Preview without writes
 
 ```bash
-node .agents/agent-kit/scripts/setup-consumer.mjs --project <key> [--skills] [--update] --dry-run
+node .agents/agent-kit/scripts/setup-consumer.mjs [--skills] [--update] --dry-run
 ```
 
 The script:
@@ -109,22 +102,14 @@ If agent-kit is not cloned yet and the script cannot be run, add the submodule m
 ```bash
 git submodule add git@github.com:rcrdk/agent-kit.git .agents/agent-kit
 git submodule update --init --recursive
-node .agents/agent-kit/scripts/setup-consumer.mjs --project <key> [--skills]
+node .agents/agent-kit/scripts/setup-consumer.mjs [--skills]
 ```
 
 ### After `--update`
 
 The parent repo may show `.agents/agent-kit` as modified (new submodule SHA). Tell the user to commit that pointer when they want the team pinned to the new agent-kit version.
 
-## Step 4 — New project overrides in agent-kit (when needed)
-
-If `rules/<key>/` does not exist in agent-kit:
-
-1. Tell the user shared rules still apply via `rules/shared/`.
-2. Recommend adding `rules/<key>/` in [agent-kit](https://github.com/rcrdk/agent-kit) for project-specific overrides (copy from `rules/utils/` or `rules/saas-template/` as a starting point).
-3. Do **not** block setup — consumer wiring can complete first.
-
-## Step 5 — Verify
+## Step 3 — Verify
 
 After the script succeeds:
 
@@ -133,7 +118,7 @@ After the script succeeds:
 3. Confirm slash commands appear in Cursor (reload if needed): `/rcrdk-commit-unstaged`, `/rcrdk-setup-agent-kit`, etc.
 4. Optionally run `/rcrdk-index-codebase` if using Codebase Memory MCP.
 
-## Step 6 — Summarize
+## Step 4 — Summarize
 
 Reply with:
 
@@ -141,17 +126,15 @@ Reply with:
 ## agent-kit <setup | refresh> complete
 
 - **Mode**: <fresh install | refresh>
-- **Project key**: <key>
 - **Submodule**: `.agents/agent-kit` <added | updated to <sha> | already at <sha>>
 - **Skills layout**: <agents/skills | .agents/skills>
-- **Scripts**: `pnpm setup:agents` (submodules + symlinks)
-- **Rules**: `rules/shared/` + `rules/<key>/` + `rules/required/`
+- **Scripts**: `setup:agents` (submodules + symlinks)
+- **Rules**: `rules/*.mdc` (flat — all projects)
 - **Commands**: `commands/*.md` → `.cursor/commands`
 
 ### Next steps
 
 1. Reload Cursor if rules/commands/skills did not appear.
-2. Add `rules/<key>/` in agent-kit if project overrides are missing.
 3. Run `/rcrdk-index-codebase` for Codebase Memory MCP (optional).
 4. Commit submodule pointer, `.gitmodules`, scripts, README stubs, and `.gitignore` when ready.
 ```

@@ -1,6 +1,7 @@
 ---
 name: rcrdk-index-codebase
 description: Index or reindex the project with Codebase Memory MCP; ensure MCP is configured and .codebase-memory/ is gitignored
+allowed-tools: Bash, Read, Edit, Glob, Grep
 ---
 
 # Index codebase (Codebase Memory MCP)

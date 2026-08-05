@@ -1,6 +1,8 @@
 ---
 name: rcrdk-fix-tests
 description: Fix broken tests (tests only); log-scoped first, else branch-aware discovery (feature vs merged branches)
+argument-hint: "[test path, or paste failing output]"
+allowed-tools: Bash, Read, Edit, Write, Glob, Grep
 ---
 
 # Fix broken tests (tests only)
@@ -31,8 +33,8 @@ When the prompt includes terminal output from a test run, **start here** — do 
 
 - Treat that log as the failure source of truth.
 - Parse failing suites/files from it and **only** work on those.
-- **Do not** run the full test suite (`pnpm test` with no path). It is too heavy.
-- To reproduce or verify, run **targeted** commands only, e.g. `pnpm test path/to/file.spec.tsx` (or the project's equivalent path filter).
+- **Do not** run the full test suite (the bare `test` script with no path). It is too heavy.
+- To reproduce or verify, run **targeted** commands only — the project's test script plus a path filter (e.g. `<run> test path/to/file.spec.tsx`).
 - Ignore passing suites mentioned in the log unless the user asks otherwise.
 
 ### B) No test log provided — branch-aware scope
@@ -51,7 +53,7 @@ When the prompt includes terminal output from a test run, **start here** — do 
 #### B2) Merged branch (current branch **is** `main`, `master`, `development`, or `v2`)
 
 - Treat failures as potentially repo-wide — **investigate the full codebase**.
-- Run the project test command (e.g. `pnpm test:run`) to find all failures, then fix what fails.
+- Run the project's single-run test script (e.g. `test:run`) to find all failures, then fix what fails.
 - After fixes, a full-suite re-run is acceptable on this path to confirm nothing else regressed.
 
 ## Procedure

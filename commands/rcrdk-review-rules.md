@@ -1,6 +1,8 @@
 ---
 name: rcrdk-review-rules
 description: Review branch changes against project rules; summarize fixes needed; ask before implementing
+argument-hint: "[optional base branch, defaults to main]"
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git merge-base:*), Read, Glob, Grep
 ---
 
 # Review branch changes against project rules
@@ -116,9 +118,9 @@ Severity:
 
 Optional verification (run only when useful, not mandatory):
 
-- `pnpm typecheck` scoped or full if types look risky
-- Targeted `pnpm test <path>` for changed modules with new behavior
-- `pnpm lint` on changed paths if rule violations are ambiguous
+- The project's `typecheck` script, scoped or full, if types look risky
+- Targeted `test <path>` for changed modules with new behavior
+- The project's `lint` script on changed paths if rule violations are ambiguous
 
 Do not block the summary on long full-suite runs.
 
