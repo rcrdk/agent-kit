@@ -1,6 +1,8 @@
 ---
 description: React components—interfaces, Readonly props, cva, accessibility, named exports
-alwaysApply: true
+globs:
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # React Components
@@ -22,7 +24,7 @@ Use this rule when creating or editing React components (files that export JSX).
 ## Component Structure
 
 - Keep each component under **100 lines** — see [file-size-limits](file-size-limits.mdc)
-- Order declarations inside the component body per [component-member-order](component-member-order.mdc).
+- Order declarations inside the component body: hooks, derived `const` values, effects, handlers, then the returned JSX.
 - Always use destructuring when accessing component props.
 - Destructure values you use in render — props, hook results, and nested objects — instead of repeating property chains in JSX.
 - Do not use default exports for components. Use named exports instead.
@@ -74,7 +76,7 @@ Always import React types, functions, and utilities individually from `'react'` 
 ## Styling and Variants
 
 - Use `cva` (class-variance-authority) when components have complex variants or multiple styling combinations.
-- Use `cn` from `@/shared/utils/tailwind-cn` only when class names need **merging or conditionals**:
+- Use `cn` from the project's `tailwind-cn` util (`@/utils/tailwind-cn` or `@/shared/utils/tailwind-cn`) only when class names need **merging or conditionals**:
   - boolean or state-based classes (`isActive && '...'`)
   - optional `className` prop from the caller
   - conflicting Tailwind utilities that need `twMerge`

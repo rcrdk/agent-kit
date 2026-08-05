@@ -5,7 +5,9 @@ alwaysApply: true
 
 # Documentation
 
-This project is **AI-driven**. Persistent docs in `docs/` carry context across sessions. Agent rules in `agents/rules/` define coding style; docs define product and architecture knowledge.
+Applies to projects that keep a `docs/` folder — skip it when the project has none.
+
+These projects are **AI-driven**. Persistent docs in `docs/` carry context across sessions. Agent rules in `agents/rules/` define coding style; docs define product and architecture knowledge.
 
 ## Docs vs rules
 
@@ -44,15 +46,15 @@ Before considering work done, confirm docs are current:
 - [ ] Updated `docs/status/current-task.md` and plan checkboxes if task progress changed
 - [ ] Updated `docs/status/application.md` if user-visible behavior changed
 - [ ] Added or updated an ADR for architectural decisions
-- [ ] Staged doc updates in the **same commit** as code (pre-commit runs `pnpm check:docs-drift`)
+- [ ] Staged doc updates in the **same commit** as code (pre-commit runs the `check:docs-drift` script)
 
 Run `/rcrdk-review-rules` before merge to catch docs drift on the full branch.
 
 ## Docs drift (pre-commit)
 
-`pnpm check:docs-drift` runs on pre-commit. It fails when:
+The `check:docs-drift` script runs on pre-commit (see `package.json` for the exact command). It fails when:
 
-- `src/features/<feature>/` production files are staged without any `docs/` update in the same commit
+- Production files (`src/features/<feature>/`, or the project's domain folders) are staged without any `docs/` update in the same commit
 - App routes (`page.tsx`, `layout.tsx`, `route.ts`) change without a staged doc touch
 - `src/env.ts` changes without a staged doc touch
 

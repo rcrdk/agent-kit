@@ -1,6 +1,9 @@
 ---
 description: Use type keyword for type-only imports
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Type Imports

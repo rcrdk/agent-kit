@@ -1,6 +1,9 @@
 ---
 description: Early returns, no if inside if, no nested ternaries, single-statement blocks
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Control Flow

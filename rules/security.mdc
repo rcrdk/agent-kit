@@ -14,7 +14,7 @@ User-editable text fields (name, bio, title, notes, search, admin labels, etc.) 
 ### Validation (server + client)
 
 - Validate with Zod **before** persisting or acting on input
-- Reuse shared schemas from `src/shared/schemas/plain-text.ts` (or feature schemas built on them)
+- Reuse the project's shared schemas (e.g. `src/shared/schemas/plain-text.ts` or `src/schemas/plain-text.ts`), or feature schemas built on them
 - Reject input that contains:
   - HTML tags (`<...>`)
   - `javascript:` URLs

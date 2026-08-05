@@ -1,6 +1,7 @@
 ---
 description: Utils use arrow functions exported as const
 globs:
+  - src/utils/**/*
   - src/shared/utils/**/*
   - src/features/**/utils/**/*
 alwaysApply: false
@@ -8,7 +9,7 @@ alwaysApply: false
 
 # Utility Functions
 
-Files in `src/shared/utils/` and `src/features/<feature>/utils/` must export utilities as `const` arrow functions.
+Files in any `utils/` folder — `src/utils/` in flat projects, `src/shared/utils/` and `src/features/<feature>/utils/` in feature-driven ones — must export utilities as `const` arrow functions.
 
 ## Types
 

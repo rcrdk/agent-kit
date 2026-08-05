@@ -1,6 +1,8 @@
 ---
 description: How to create and edit Cursor rules (location, naming, structure)
-alwaysApply: true
+globs:
+  - '**/*.mdc'
+alwaysApply: false
 ---
 
 # Creating Cursor Rules
@@ -11,17 +13,13 @@ Use this rule when creating or editing Cursor rules. It defines where rules live
 
 Rules live in the **[agent-kit](https://github.com/rcrdk/agent-kit)** repository, vendored at `.agents/agent-kit`:
 
-- `rules/required/` — all projects; linked last, cannot be overridden by project rules
-- `rules/shared/` — all projects
-- `rules/<project>/` — project overrides (this repo's key is set in `scripts/setup-agent-links.mjs`)
+All rules live in a single flat `rules/` folder and apply to **every** consumer project. There are no per-project rule folders and no overrides — when projects differ (layout, package manager, test runner), the rule itself must cover both cases and say how to detect which applies.
 
-Consumer repos get **symlinks** in `agents/rules/` via `pnpm setup:agent-links`. Symlinks in `.cursor/rules` and `.claude/rules` are generated locally and are not committed.
+Consumer repos get **symlinks** in `agents/rules/` via the `setup:agent-links` script. Symlinks in `.cursor/rules` and `.claude/rules` are generated locally and are not committed.
 
 ```
 agent-kit/                    # edit rules here
-├── rules/required/
-├── rules/shared/
-└── rules/<project>/
+└── rules/*.mdc               # flat — every rule applies to every project
 
 PROJECT_ROOT/
 ├── .agents/agent-kit/        # submodule
@@ -77,9 +75,10 @@ alwaysApply: false
 
 ## 5. Checklist when creating a rule
 
-- [ ] File is in agent-kit `rules/required/`, `rules/shared/`, or `rules/<project>/` with a `.mdc` extension.
+- [ ] File is in agent-kit `rules/` with a `.mdc` extension.
 - [ ] Filename is kebab-case and descriptive.
 - [ ] YAML front matter has `description`; set `globs` and `alwaysApply` as needed.
 - [ ] Body has a `# Rule Title` and clear instructions/examples.
 - [ ] Rule is focused and reasonably short.
-- [ ] Consumer repos run `pnpm setup:agent-links` after submodule bump.
+- [ ] Rule holds for every consumer project — no project-specific paths, package manager, or test runner assumed.
+- [ ] Consumer repos run `setup:agent-links` after submodule bump.

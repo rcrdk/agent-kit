@@ -1,6 +1,9 @@
 ---
 description: One responsibility per function; extract helpers when logic grows
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Single Responsibility

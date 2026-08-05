@@ -1,6 +1,9 @@
 ---
 description: Functions with 3+ arguments should use a single object parameter
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Function Parameters

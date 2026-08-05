@@ -1,6 +1,9 @@
 ---
 description: Prefer functional style — immutability, pure functions, single-return arrows
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Functional Programming

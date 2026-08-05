@@ -1,6 +1,9 @@
 ---
 description: Prefer strict equality (=== and !==) over loose equality (== and !=)
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Strict Equality

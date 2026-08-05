@@ -23,7 +23,7 @@ Mock or freeze time when the code under test:
 
 ## Pattern
 
-Use Vitest fake timers at suite scope when the whole file depends on time:
+Use fake timers at suite scope when the whole file depends on time. Examples use Vitest — in a Jest project translate the API, see [test-runner](test-runner.mdc).
 
 ```typescript
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'

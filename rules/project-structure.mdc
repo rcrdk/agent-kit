@@ -1,32 +1,44 @@
 ---
-description: Feature-based architecture — src/ root, src/app Next.js conventions, src/features, src/shared
+description: src/ root, src/app Next.js conventions, feature-driven or flat domain layout
 alwaysApply: true
 ---
 
 # Project Structure
 
-All application code lives under **`src/`**. Use the Next.js **`src/app/`** App Router for routing (standard file conventions). Organize product logic in **`src/features/`** and cross-feature code in **`src/shared/`**.
+All application code lives under **`src/`**. Use the Next.js **`src/app/`** App Router for routing (standard file conventions) and keep route files thin.
+
+## Which layout this project uses
+
+Two layouts are supported. Detect the one in use before creating files — the project's `AGENTS.md` (**Project Structure**) is authoritative:
+
+| Layout | Signal | Product code goes in |
+| --- | --- | --- |
+| **Feature-driven** | `src/features/` exists | `src/features/<feature>/`, cross-feature code in `src/shared/` |
+| **Flat** | no `src/features/` — domain folders directly under `src/` | `src/<domain>/` (`utils/`, `hooks/`, `components/`, …) |
+
+Never mix layouts in one project, and never introduce the other layout without being asked.
+
+Both layouts share every rule below about `src/` as the application root, `src/app/` usage, and promotion of reused code.
 
 ## `src/` is the application root
 
 Next.js supports an optional [`src` directory](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder). This project **always** uses it.
 
-- ✅ Application code: `src/app/`, `src/features/`, `src/shared/`
-- ✅ `@/` alias resolves to `src/` (e.g. `@/features/auth` → `src/features/auth`)
+- ✅ Application code: `src/app/` plus the layout's folders (`src/features/` + `src/shared/`, or `src/<domain>/`)
+- ✅ `@/` alias resolves to `src/` (e.g. `@/features/auth` → `src/features/auth`, `@/utils/group-by` → `src/utils/group-by`)
 - ❌ Do **not** create a root-level `app/` folder — use `src/app/` only
 - ❌ Do **not** put features, shared modules, or utilities at the repo root
 
-Project root keeps framework, tooling, and **project docs**:
+Project root keeps framework, tooling, and — when the project has them — **project docs**:
 
 ```
 project-root/
-├── docs/                   # Project knowledge — architecture, features, ADRs
+├── docs/                   # Project knowledge — architecture, features, ADRs (when present)
 ├── agents/                 # Agent coding rules
 ├── public/                 # Static assets (Next.js convention)
 ├── src/                    # All application code
 │   ├── app/
-│   ├── features/
-│   └── shared/
+│   └── …                   # features/ + shared/, or domain folders
 ├── next.config.ts
 ├── package.json
 └── tsconfig.json
@@ -37,7 +49,45 @@ Optional Next.js entry files also belong under `src/` when used:
 - `src/middleware.ts`
 - `src/instrumentation.ts`
 
-## Top-level layout
+## Flat layout — `src/<domain>/`
+
+Used by projects without `src/features/`. Reusable code goes in the matching domain folder:
+
+| Kind | Location |
+| --- | ---- |
+| Pure helpers, formatters, mappers | `src/utils/` |
+| React hooks | `src/hooks/` |
+| Shared TypeScript types | `src/types/` |
+| Shared React components | `src/components/` |
+| Third-party wrappers, integrations | `src/lib/` |
+| App configuration | `src/config/` |
+| Shared constants | `src/constants/` |
+| Validation schemas | `src/schemas/` |
+| React contexts | `src/contexts/` |
+| State reducers | `src/reducers/` |
+| HTTP clients, API helpers | `src/http/` |
+| Global styles, design tokens | `src/styles/` |
+
+- ✅ Good:
+
+  ```
+  src/utils/group-by.ts
+  src/hooks/use-form-state/use-form-state.ts
+  src/types/optional.ts
+  src/styles/globals.css
+  ```
+
+- ❌ Bad:
+
+  ```
+  src/app/group-by.ts
+  src/app/use-form-state.ts
+  src/app/globals.css
+  ```
+
+When logic is reused outside one route, move it to the matching `src/<domain>/` folder.
+
+## Feature-driven layout
 
 ```
 src/
@@ -207,13 +257,13 @@ Use Next.js routing features as documented:
 - **Intercepting routes**: `(.)photo`, `(..)photo`
 - **API routes**: `src/app/api/<path>/route.ts`
 
-### Thin pages — delegate to features
+### Thin pages — delegate outward
 
-Route files compose features; they do not own business logic.
+Route files compose code that lives outside the route tree; they do not own business logic.
 
-- Import UI, actions, and data helpers from `@/features/...` and `@/shared/...`
-- Pass route params, search params, and server data into feature components
-- Global CSS is imported in the root layout from `@/shared/styles/globals.css`
+- Import UI, actions, and data helpers from `@/features/...` and `@/shared/...` (feature-driven) or `@/components/...`, `@/utils/...` (flat)
+- Pass route params, search params, and server data into those components
+- Global CSS is imported in the root layout from the project's styles folder (`@/shared/styles/globals.css` or `@/styles/globals.css`)
 
 - ✅ Good:
 
@@ -264,20 +314,29 @@ Do **not** add standalone utilities, hooks, schemas, components, or global style
 
 ## Import paths
 
-- `@/features/<feature>` — feature public API (barrel)
-- `@/shared/<domain>/...` — shared cross-feature code
+- `@/features/<feature>` — feature public API (barrel), feature-driven layout
+- `@/shared/<domain>/...` — shared cross-feature code, feature-driven layout
+- `@/<domain>/...` — domain folders, flat layout
 - `@/mocks/...` — test mocks
 - Prefer `@/` when the relative path goes up more than one folder level
 
 ## Promoting code
 
+**Feature-driven:**
+
 1. Start new product behavior in `src/features/<feature>/`
 2. If a second feature needs the same code, move it to the matching `src/shared/<domain>/` folder
 3. Update imports; keep feature barrels exporting only that feature's public surface
 
+**Flat:**
+
+1. Start route-local code next to the route in `src/app/`
+2. When it is reused outside that route, move it to the matching `src/<domain>/` folder
+3. Update imports to the `@/<domain>/...` alias
+
 ## Documentation
 
-Project knowledge lives in `docs/` (see [documentation](documentation.mdc)):
+When the project has a `docs/` folder, project knowledge lives there (see [documentation](documentation.mdc)):
 
 - [docs/README.md](../../docs/README.md) — doc index
 - [docs/architecture/overview.md](../../docs/architecture/overview.md) — architecture summary

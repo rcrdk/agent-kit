@@ -1,6 +1,9 @@
 ---
 description: Magic numbers, ClassName constants, named return values, and named conditions
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Constants and Variables

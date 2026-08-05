@@ -8,6 +8,8 @@ alwaysApply: false
 
 # Test Approach
 
+Examples use Vitest — in a Jest project translate the API, see [test-runner](test-runner.mdc).
+
 ## Functional Over Implementation
 
 Prioritize functional tests that assert observable behavior (output, UI, side effects). Avoid tests tied to internal implementation details.

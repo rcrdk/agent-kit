@@ -1,6 +1,9 @@
 ---
 description: Avoid reserved words; use meaningful names for props and constants
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Naming Conventions

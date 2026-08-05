@@ -1,6 +1,9 @@
 ---
 description: Keep components and functions under 100 lines; split when they grow
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # File Size Limits

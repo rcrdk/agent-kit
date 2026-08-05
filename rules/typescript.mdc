@@ -1,6 +1,9 @@
 ---
 description: Avoid any; prefer type guards over assertions; as const when needed
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # TypeScript
@@ -9,7 +12,7 @@ Use this rule for all TypeScript code. Prefer type safety over shortcuts.
 
 ## `type` vs `interface`
 
-- **Utils** (`src/utils/`): prefer `type` for function argument objects, return shapes, and other local types.
+- **Utils** (any `utils/` folder — see [project-structure](project-structure.mdc)): prefer `type` for function argument objects, return shapes, and other local types.
 - **Components** (`*.tsx` with JSX): prefer `interface` for props. Use `type` when the shape is complex (unions, intersections, mapped types, or utility-type compositions).
 - **Elsewhere** (hooks, contexts, schemas): follow the same split — `interface` for simple object shapes used as props/context; `type` for everything else.
 

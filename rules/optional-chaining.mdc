@@ -1,6 +1,9 @@
 ---
 description: Use ?. for safe property access; combine with .at() for arrays
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Optional Chaining

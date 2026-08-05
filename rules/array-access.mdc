@@ -1,6 +1,9 @@
 ---
 description: Prefer .at() over bracket notation for array element access
-alwaysApply: true
+globs:
+  - '**/*.ts'
+  - '**/*.tsx'
+alwaysApply: false
 ---
 
 # Array Access
