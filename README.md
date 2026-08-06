@@ -14,7 +14,7 @@ Used by [rcrdk/utils](https://github.com/rcrdk/utils) and app templates — vend
 | **Commands** | `.md` slash commands | Cursor (`/rcrdk-*`) |
 | **Skills** | `SKILL.md` per skill directory | Cursor, Claude Code (via symlinks) |
 
-**Rules** cover TypeScript style, React patterns, testing, commits, security, docs upkeep, and [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp)–first discovery.
+**Rules** cover TypeScript style, React patterns, testing, commits, GitHub CLI account safety (`gh-personal` only), security, docs upkeep, and [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp)–first discovery.
 
 **Commands** automate commits, test fixes, rule reviews, codebase indexing, DX setup, and bootstrapping or refreshing agent-kit in consumer repos.
 
@@ -167,7 +167,7 @@ All rules live in `rules/` and apply to every project that vendors agent-kit.
 | **Style** | `constants-and-variables`, `control-flow`, `functional-programming`, `optional-chaining`, `array-access`, … |
 | **React** | `react-components`, `utility-functions` |
 | **Testing** | [`test-runner`](rules/test-runner.mdc), `test-approach`, `test-fixing`, `test-mocks`, `test-organization`, `test-date-mocks`, … |
-| **Process** | [`ask-before-commit`](rules/ask-before-commit.mdc), `commit-messages`, [`package-installation`](rules/package-installation.mdc), `documentation`, `security`, `cursor-rules`, `file-naming` |
+| **Process** | [`ask-before-commit`](rules/ask-before-commit.mdc), [`github-cli`](rules/github-cli.mdc) — `gh-personal` alias only, `commit-messages`, [`package-installation`](rules/package-installation.mdc), `documentation`, `security`, `cursor-rules`, `file-naming` |
 
 ### Writing a rule that fits every project
 

@@ -63,6 +63,7 @@ This project uses **{{pm}}** and **{{testRunner}}**. See [agents/commands.md](ag
 - Run relevant tests before pushing
 - Follow commit format: `type(scope): subject` (see [agents/rules/commit-messages.mdc](agents/rules/commit-messages.mdc))
 - Match existing naming and file structure conventions
+- Call the GitHub CLI only through the `gh-personal` alias — `zsh -ic 'gh-personal …'` (see [agents/rules/github-cli.mdc](agents/rules/github-cli.mdc))
 
 ### Ask first
 
@@ -75,6 +76,7 @@ This project uses **{{pm}}** and **{{testRunner}}**. See [agents/commands.md](ag
 - Commit secrets or API keys
 - Force push to shared branches
 - Modify unrelated code in the same PR
+- Run plain `gh`, `gh-myside`, or `GH_CONFIG_DIR=… gh` — always `gh-personal`
 
 ## PR Checklist
 
