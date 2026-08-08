@@ -38,13 +38,16 @@ const GITIGNORE_ENTRIES_BASE = [
 	'.cursor/rules',
 	'.cursor/skills',
 	'.cursor/commands',
+	'.cursor/agents',
 	'.claude/rules',
 	'.claude/commands',
 	'.claude/skills',
+	'.claude/agents',
 	'CLAUDE.md',
 	'.cursorrules',
 	'agents/rules/*.mdc',
 	'agents/commands/rcrdk-*.md',
+	'agents/personas/*.md',
 	'agents/commit-messages.cursorrules',
 	'.claude/settings.local.json',
 ]
@@ -420,6 +423,12 @@ const main = () => {
 	writeFileIfNeeded({
 		path: join(consumerRoot, 'agents/skills/README.md'),
 		content: readTemplate('agents-skills-README.md'),
+		dryRun: options.dryRun,
+	})
+
+	writeFileIfNeeded({
+		path: join(consumerRoot, 'agents/personas/README.md'),
+		content: readTemplate('agents-personas-README.md'),
 		dryRun: options.dryRun,
 	})
 

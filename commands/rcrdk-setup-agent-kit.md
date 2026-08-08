@@ -113,10 +113,10 @@ The parent repo may show `.agents/agent-kit` as modified (new submodule SHA). Te
 
 After the script succeeds:
 
-1. Confirm symlinks exist: `.cursor/rules`, `.cursor/commands`, `.cursor/skills`, `agents/rules/*.mdc`, `agents/commands/*.md`, skill symlinks under `agents/skills/` or `.agents/skills/`.
-2. Confirm bundled skills (e.g. `karpathy-guidelines`) and `ask-before-commit` required rule are linked when using a recent agent-kit SHA.
-3. Confirm slash commands appear in Cursor (reload if needed): `/rcrdk-commit-unstaged`, `/rcrdk-setup-agent-kit`, etc.
-4. Optionally run `/rcrdk-index-codebase` if using Codebase Memory MCP.
+1. Confirm symlinks exist: `.cursor/rules`, `.cursor/agents`, `.cursor/commands`, `.cursor/skills`, `.claude/agents`, `agents/rules/*.mdc`, `agents/personas/*.md`, `agents/commands/*.md`, skill symlinks under `agents/skills/` or `.agents/skills/`.
+2. Confirm bundled skills (e.g. `karpathy-guidelines`), workflow rules (`workflow-orchestrator`, `honest-delivery`), and `ask-before-commit` are linked when using a recent agent-kit SHA.
+3. Confirm slash commands appear in Cursor / Claude (reload if needed): `/rcrdk-commit-unstaged`, `/rcrdk-setup-agent-kit`, `/rcrdk-full-delivery`, etc.
+4. Optionally run `/intake` to create `project.mdc`, and `/rcrdk-index-codebase` if using Codebase Memory MCP.
 
 ## Step 4 — Summarize
 
@@ -130,11 +130,13 @@ Reply with:
 - **Skills layout**: <agents/skills | .agents/skills>
 - **Scripts**: `setup:agents` (submodules + symlinks)
 - **Rules**: `rules/*.mdc` (flat — all projects)
+- **Personas**: `personas/*.md` → `.cursor/agents` + `.claude/agents`
 - **Commands**: `commands/*.md` → `.cursor/commands`
 
 ### Next steps
 
-1. Reload Cursor if rules/commands/skills did not appear.
+1. Reload Cursor if rules/personas/commands/skills did not appear.
+2. Run `/intake` to generate `project.mdc` (optional but recommended).
 3. Run `/rcrdk-index-codebase` for Codebase Memory MCP (optional).
 4. Commit submodule pointer, `.gitmodules`, scripts, README stubs, and `.gitignore` when ready.
 ```

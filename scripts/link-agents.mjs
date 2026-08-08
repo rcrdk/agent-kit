@@ -6,8 +6,9 @@
  *   process.env.AGENT_KIT_SKILLS_LAYOUT = '1' // only for .agents/skills layout
  *   import '../.agents/agent-kit/scripts/link-agents.mjs'
  *
- * Owns: agents/rules, agents/commands, skill links, .cursor + .claude symlinks,
- * agents/commit-messages.cursorrules, and the injected blocks in AGENTS.md.
+ * Owns: agents/rules, agents/commands, agents/personas, skill links,
+ * .cursor + .claude symlinks, agents/commit-messages.cursorrules,
+ * and the injected blocks in AGENTS.md.
  */
 
 import { spawnSync } from 'node:child_process'
@@ -116,6 +117,7 @@ const USES_SKILLS_LAYOUT = ['1', 'true'].includes(String(process.env.AGENT_KIT_S
 const AGENT_KIT_PATH = '.agents/agent-kit'
 const RULES_LINK_DIR = 'agents/rules'
 const COMMANDS_LINK_DIR = 'agents/commands'
+const PERSONAS_LINK_DIR = 'agents/personas'
 const SKILLS_LINK_DIR = USES_SKILLS_LAYOUT ? '.agents/skills' : 'agents/skills'
 const PROJECT_SKILLS_DIR = 'agents/skills'
 const CURSORRULES_FILE = 'agents/commit-messages.cursorrules'
@@ -139,9 +141,11 @@ const LINKS = [
 	{ link: '.cursor/rules', target: '../agents/rules' },
 	{ link: '.cursor/skills', target: SKILLS_LINK_TARGET },
 	{ link: '.cursor/commands', target: '../agents/commands' },
+	{ link: '.cursor/agents', target: '../agents/personas' },
 	{ link: '.claude/rules', target: '../agents/rules' },
 	{ link: '.claude/skills', target: SKILLS_LINK_TARGET },
 	{ link: '.claude/commands', target: '../agents/commands' },
+	{ link: '.claude/agents', target: '../agents/personas' },
 	{ link: 'CLAUDE.md', target: 'AGENTS.md' },
 	{ link: '.cursorrules', target: CURSORRULES_FILE },
 ]
@@ -593,12 +597,15 @@ const removeStaleGitIndexEntries = () => {
 		'.cursor/rules',
 		'.cursor/commands',
 		'.cursor/skills',
+		'.cursor/agents',
 		'.claude/rules',
 		'.claude/commands',
 		'.claude/skills',
+		'.claude/agents',
 		'agents/rules',
 		'agents/commands',
 		'agents/skills',
+		'agents/personas',
 		'agents/commit-messages.cursorrules',
 	]
 
@@ -643,6 +650,12 @@ try {
 		kitFolder: 'commands',
 		fileExtension: '.md',
 		itemLabel: 'commands',
+	})
+	setupAgentKitLinks({
+		linkDir: PERSONAS_LINK_DIR,
+		kitFolder: 'personas',
+		fileExtension: '.md',
+		itemLabel: 'personas',
 	})
 	setupSkillLinks()
 	syncAgentsMd()

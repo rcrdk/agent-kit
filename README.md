@@ -1,8 +1,10 @@
-# 🤖 Agent Kit
+# Agent Kit
 
-Shared **Cursor rules**, **slash commands**, and **skills** for rcrdk TypeScript / React projects. One git submodule keeps agent behavior consistent across repos — rules in `.mdc`, workflows as `/rcrdk-*` commands, and bundled skills symlinked into Cursor and Claude Code.
+Shared **Cursor rules**, **workflow personas**, **slash commands**, and **skills** for rcrdk TypeScript / React projects. One git submodule keeps agent behavior consistent across repos — coding rules in `.mdc`, Strict/Lean personas, `/rcrdk-*` macros and ops commands, and bundled skills symlinked into Cursor and Claude Code.
 
-Used by [rcrdk/utils](https://github.com/rcrdk/utils) and app templates — vendored at `.agents/agent-kit` and wired into `.cursor/rules`, `.cursor/commands`, and `.cursor/skills` via `setup-agent-links`.
+Used by [rcrdk/utils](https://github.com/rcrdk/utils) and app templates — vendored at `.agents/agent-kit` and wired into `.cursor/rules`, `.cursor/agents`, `.cursor/commands`, and `.cursor/skills` via `setup-agent-links`.
+
+Deeper diagrams and adoption flows: [docs/foundations.md](docs/foundations.md) · [docs/flows-and-adoption.md](docs/flows-and-adoption.md).
 
 ---
 
@@ -11,14 +13,17 @@ Used by [rcrdk/utils](https://github.com/rcrdk/utils) and app templates — vend
 | Layer | Format | Loaded by |
 | ----- | ------ | --------- |
 | **Rules** | `.mdc` with YAML front matter | Cursor, Claude Code (via symlinks) |
-| **Commands** | `.md` slash commands | Cursor (`/rcrdk-*`) |
+| **Personas** | `.md` agents (`name` + `description`) | Cursor + Claude (`.cursor/agents`, `.claude/agents`) |
+| **Commands** | `.md` slash commands | Cursor / Claude (`/rcrdk-*`) |
 | **Skills** | `SKILL.md` per skill directory | Cursor, Claude Code (via symlinks) |
 
-**Rules** cover TypeScript style, React patterns, testing, commits, GitHub CLI account safety (`gh-personal` only), security, docs upkeep, and [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp)–first discovery.
+**Rules** cover TypeScript style, React patterns, testing, commits, GitHub CLI account safety (`gh-personal` only), security, docs upkeep, [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp)–first discovery, plus always-on **workflow orchestration** and **honest delivery**.
 
-**Commands** automate commits, test fixes, rule reviews, codebase indexing, DX setup, and bootstrapping or refreshing agent-kit in consumer repos.
+**Personas** separate roles (`/plan` vs `/do` vs `/review`) with Strict/Lean pipelines and a `/secure` gate — see [workflow-orchestrator](rules/workflow-orchestrator.mdc).
 
-**Skills** bundle behavioral guidelines (e.g. [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md)) and symlink alongside optional skill submodules.
+**Commands** automate commits, test fixes, rule reviews, codebase indexing, DX/setup, and multi-phase macros (full delivery, hotfix, dual review, incidents, …).
+
+**Skills** bundle behavioral refinements (Karpathy Guidelines, TDD, clean code, reviewers, …) and symlink alongside optional skill submodules.
 
 ---
 
@@ -48,7 +53,7 @@ Your repo’s `setup-agent-links.mjs` merges agent-kit into local paths (example
 
 ```bash
 pnpm setup:submodules   # git submodule update --init --recursive
-pnpm setup:agent-links  # symlinks rules + commands
+pnpm setup:agent-links  # symlinks rules + personas + commands + skills
 # or
 pnpm setup:agents       # both
 ```
@@ -57,18 +62,28 @@ After linking:
 
 ```
 .cursor/rules    → agents/rules/     ← symlinks to agent-kit
+.cursor/agents   → agents/personas/  ← workflow personas
 .cursor/commands → agents/commands/  ← symlinks to agent-kit
 .cursor/skills   → agents/skills/    ← agent-kit skills + optional submodules
 .claude/rules    → agents/rules/
 .claude/commands → agents/commands/
 .claude/skills   → agents/skills/
+.claude/agents   → agents/personas/  ← same personas for Claude Code
 ```
 
-Reload Cursor if rules or commands do not appear.
+Reload Cursor if rules, agents, or commands do not appear.
 
-### 3. Index the codebase (optional)
+### 3. Calibrate the project (recommended)
 
 In Cursor, run:
+
+```
+/intake
+```
+
+Reads the app root `README.md` and writes `project.mdc` (Strict/Lean, security gate, active agents/skills) using [templates/project.mdc.template](templates/project.mdc.template).
+
+### 4. Index the codebase (optional)
 
 ```
 /rcrdk-index-codebase
@@ -83,38 +98,86 @@ Requires [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp).
 ```
 agent-kit/
 ├── rules/
-│   └── *.mdc            # flat — every rule applies to every project
+│   └── *.mdc            # flat — coding + workflow rules for every project
+├── personas/
+│   └── *.md             # slash-routed workflow agents (/plan, /do, …)
 ├── agents-md/
 │   └── base.md          # shared body injected into each consumer's AGENTS.md
 ├── scripts/
 │   ├── link-agents.mjs  # the linker consumers run through a stub
 │   ├── setup-consumer.mjs
-│   └── check-rules.mjs  # validates rules, commands, and base.md
+│   └── check-rules.mjs  # validates rules, commands, personas, and base.md
 ├── skills/
-│   └── karpathy-guidelines/   # bundled behavioral skill (MIT)
+│   └── <name>/SKILL.md  # bundled skills (incl. karpathy-guidelines)
+├── docs/
+│   ├── foundations.md
+│   └── flows-and-adoption.md
 ├── templates/
-│   ├── AGENTS.md        # skeleton with both injected blocks
-│   ├── agents-*.md      # agents/README.md, commands.md, rules/README.md stubs
-│   ├── mcp.json         # Codebase Memory MCP config (.mcp.json + .cursor/mcp.json)
+│   ├── AGENTS.md
+│   ├── project.mdc.template
+│   ├── agents-*.md
+│   ├── mcp.json
 │   ├── claude-settings.json
-│   └── dx/              # vendored rcrdk/utils DX configs (for /rcrdk-setup-dx)
+│   └── dx/
 └── commands/
-    └── *.md             # 6 slash commands — all projects
+    └── *.md             # /rcrdk-* ops + macros
 ```
 
 **Rules are flat and universal.** Every `.mdc` in `rules/` links into every consumer repo — no per-project folders, no overrides. Where projects genuinely differ, the rule covers both cases and states how to detect which applies: [`project-structure`](rules/project-structure.mdc) (feature-driven vs flat `src/`), [`package-installation`](rules/package-installation.mdc) (pnpm / yarn / npm / bun), [`test-runner`](rules/test-runner.mdc) (Vitest / Jest).
 
+**Personas** live in kit `personas/` as `.md` files with `name` + `description` (Cursor + Claude agent format). They link to `agents/personas/` → `.cursor/agents` and `.claude/agents`.
+
 **Commands** live at `commands/` root — same set for every consumer repo.
 
-**`agents-md/base.md`** is injected — not symlinked — into each consumer's root `AGENTS.md`, between `<!-- BEGIN:agent-kit-base -->` and `<!-- END:agent-kit-base -->`. It holds the sections that are identical everywhere (engineering principles, do/don't, testing, commands, boundaries, PR checklist, when stuck); project-specific content lives outside the markers. See [agents-md/README.md](agents-md/README.md).
+**`agents-md/base.md`** is injected — not symlinked — into each consumer's root `AGENTS.md`, between `<!-- BEGIN:agent-kit-base -->` and `<!-- END:agent-kit-base -->`. See [agents-md/README.md](agents-md/README.md).
 
-**A second block**, between `<!-- BEGIN:agent-kit-rules -->` and `<!-- END:agent-kit-rules -->`, is generated from the rules themselves. Cursor activates `.mdc` rules natively; **Claude Code has no rules directory**, so always-on rules are listed there as `@agents/rules/<name>.mdc` imports and glob-scoped ones as links with their globs. Without it, Claude would see none of the rules.
+**A second block**, between `<!-- BEGIN:agent-kit-rules -->` and `<!-- END:agent-kit-rules -->`, is generated from the rules themselves for Claude Code.
 
-**Consumer scripts are stubs.** `scripts/setup-agent-links.mjs` in a consumer is ~15 lines that import [`scripts/link-agents.mjs`](scripts/link-agents.mjs) from the submodule, so linker fixes ship with a submodule bump instead of a regeneration. The `--skills` layout sets `AGENT_KIT_SKILLS_LAYOUT=1` before importing.
+**Consumer scripts are stubs.** `scripts/setup-agent-links.mjs` imports [`scripts/link-agents.mjs`](scripts/link-agents.mjs) from the submodule. The `--skills` layout sets `AGENT_KIT_SKILLS_LAYOUT=1` before importing.
+
+---
+
+## Quality modes (Strict / Lean)
+
+Set in `project.mdc` (via `/intake`). Default without a file: **Lean** for small tasks.
+
+| Mode | Pipeline |
+| ---- | -------- |
+| **Strict** | `/plan` → `/do` → `/debug` → `/test` → `/review` → **`/secure` if gate** → `/refactor`? → `/doc` / `/git` |
+| **Lean** | `/do` → `/debug` if needed → `/review` → `/git`; `/test` and `/secure` if gate or requested |
+
+**`/secure` gate** after `/review` when the change touches secrets, auth/RBAC, multi-tenant, PII/GDPR, or public APIs/webhooks/uploads. When unsure, run `/secure`. Details: [workflow-orchestrator](rules/workflow-orchestrator.mdc).
+
+---
+
+## Personas
+
+| Command | Persona | Role |
+| ------- | ------- | ---- |
+| `/intake` | [intake](personas/intake.md) | README → `project.mdc` |
+| `/architect` | [architect](personas/architect.md) | Architecture — no feature code |
+| `/plan` | [planner](personas/planner.md) | Plan + Strict/Lean handoff |
+| `/do` | [executor](personas/executor.md) | Implementation |
+| `/review` | [code-reviewer](personas/code-reviewer.md) | Code review |
+| `/debug` | [debugger](personas/debugger.md) | Diagnosis / root cause |
+| `/test` | [qa-tester](personas/qa-tester.md) | Tests |
+| `/secure` | [security-reviewer](personas/security-reviewer.md) | Security |
+| `/refactor` | [refactorer](personas/refactorer.md) | Structure without behavior change |
+| `/doc` | [document-specialist](personas/document-specialist.md) | Docs / JSDoc |
+| `/git` | [git-master](personas/git-master.md) | Branches, commits, PRs |
+| `/restart` | [restart](personas/restart.md) | Local restart from `project.mdc` |
+| `/devops` | [devops](personas/devops.md) | CI/CD, environments, deploy |
+| `/sre` | [sre](personas/sre.md) | Incidents, observability |
+| `/data` | [data-engineer](personas/data-engineer.md) | Data pipelines / modeling |
+| `/product` | [product](personas/product.md) | Prioritization / roadmap |
+
+`/agents` lists active agents and skills from `project.mdc`.
 
 ---
 
 ## Slash commands
+
+### Ops
 
 | Command | Description |
 | ------- | ----------- |
@@ -124,6 +187,19 @@ agent-kit/
 | [`/rcrdk-fix-tests`](commands/rcrdk-fix-tests.md) | Fix broken tests only; log-scoped or branch-aware discovery |
 | [`/rcrdk-setup-agent-kit`](commands/rcrdk-setup-agent-kit.md) | Bootstrap or refresh agent-kit — submodule add/update, scripts, gitignore, symlinks |
 | [`/rcrdk-setup-dx`](commands/rcrdk-setup-dx.md) | Install selected DX from rcrdk/utils — ESLint, Prettier, TS, EditorConfig, VS Code, Husky |
+
+### Macros (multi-phase)
+
+| Command | Description |
+| ------- | ----------- |
+| [`/rcrdk-full-delivery`](commands/rcrdk-full-delivery.md) | Strict pipeline in one conversation |
+| [`/rcrdk-hotfix`](commands/rcrdk-hotfix.md) | Lean implement + debug + light review |
+| [`/rcrdk-dual-review`](commands/rcrdk-dual-review.md) | Code review + security in one pass |
+| [`/rcrdk-debug-and-fix`](commands/rcrdk-debug-and-fix.md) | Debugger then executor |
+| [`/rcrdk-document-commit`](commands/rcrdk-document-commit.md) | Docs + conventional commit message (no auto-commit) |
+| [`/rcrdk-honest-close`](commands/rcrdk-honest-close.md) | Symptom/cause/evidence close summary |
+| [`/rcrdk-platform-pipeline`](commands/rcrdk-platform-pipeline.md) | CI/CD-only DevOps pass |
+| [`/rcrdk-prod-incident`](commands/rcrdk-prod-incident.md) | Production incident triage (SRE) |
 
 Each command is a markdown file with YAML front matter (`name`, `description`).
 
@@ -161,6 +237,7 @@ All rules live in `rules/` and apply to every project that vendors agent-kit.
 
 | Category | Rules |
 | -------- | ----- |
+| **Workflow** | [`workflow-orchestrator`](rules/workflow-orchestrator.mdc) — Strict/Lean, `/secure` gate, persona routing; [`honest-delivery`](rules/honest-delivery.mdc) — symptom/cause/evidence DoD |
 | **Discovery** | [`codebase-memory-first`](rules/codebase-memory-first.mdc) — MCP before filesystem search |
 | **Architecture** | [`project-structure`](rules/project-structure.mdc), `imports`, `barrel-exports`, `file-size-limits`, `deduplication` |
 | **TypeScript** | `typescript`, `type-imports`, `strict-equality`, `naming-conventions`, `function-parameters`, … |
@@ -175,6 +252,12 @@ A rule must hold in a flat `src/utils/` repo and a feature-driven `src/features/
 
 ---
 
+## Skills overview
+
+See [skills/README.md](skills/README.md). Bundled: `karpathy-guidelines`, `clean`, `code-reviewer`, `debugger`, `evidence-verifier`, `interviewer`, `logic-reviewer`, `performance`, `security-reviewer`, `tdd`.
+
+---
+
 ## Adding or changing content
 
 ### New rule (applies to every project)
@@ -184,13 +267,20 @@ A rule must hold in a flat `src/utils/` repo and a feature-driven `src/features/
 3. Make it hold for every consumer — cover both `src/` layouts, any package manager, either test runner
 4. Bump submodule in consumer repos
 
+### New persona
+
+1. Create `personas/<name>.md` with YAML front matter (`name`, `description`)
+2. Add a row to [workflow-orchestrator](rules/workflow-orchestrator.mdc) routing
+3. Document in this README’s Personas table
+4. Bump submodule and re-link consumers
+
 ### Validate before committing
 
 ```bash
 node scripts/check-rules.mjs
 ```
 
-Checks front matter, dead `.mdc` links, hardcoded package managers or test runners, and unknown tokens in `base.md`.
+Checks front matter, dead `.mdc` links, hardcoded package managers or test runners, personas, and unknown tokens in `base.md`.
 
 ### Shared `AGENTS.md` content
 
@@ -201,7 +291,7 @@ Checks front matter, dead `.mdc` links, hardcoded package managers or test runne
 ### New skill (bundled in agent-kit)
 
 1. Create `skills/<name>/SKILL.md` with YAML front matter (`name`, `description`)
-2. Document upstream source in [skills/README.md](skills/README.md) if vendored
+2. Document in [skills/README.md](skills/README.md)
 3. Run `pnpm setup:agent-links` in consumer repos after submodule bump
 
 ### New slash command
@@ -229,13 +319,15 @@ Minimal `setup-agent-links.mjs` pattern:
 const AGENT_KIT_PATH = '.agents/agent-kit'
 
 // Link rules: rules/*.mdc → agents/rules/
+// Link personas: personas/*.md → agents/personas/
 // Link commands: commands/*.md → agents/commands/
 // Link skills: skills/*/ → agents/skills/ (or .agents/skills/ with --skills)
-// Then: .cursor/rules → agents/rules, .cursor/commands → agents/commands, .cursor/skills → agents/skills
+// Then: .cursor/rules → agents/rules, .cursor/agents + .claude/agents → agents/personas,
+//       .cursor/commands → agents/commands, .cursor/skills → agents/skills
 // Finally: inject agents-md/base.md into AGENTS.md, rendering {{pm}}, {{run}}, {{addExact}}, {{testRunner}}
 ```
 
-See [rcrdk/utils `scripts/setup-agent-links.mjs`](https://github.com/rcrdk/utils/blob/main/scripts/setup-agent-links.mjs) for the full implementation.
+See [rcrdk/utils `scripts/setup-agent-links.mjs`](https://github.com/rcrdk/utils/blob/main/scripts/setup-agent-links.mjs) for the consumer stub pattern.
 
 **Gitignore** in consumer repos (generated symlinks and local agent data — merged by `setup-consumer.mjs`):
 
@@ -244,13 +336,16 @@ See [rcrdk/utils `scripts/setup-agent-links.mjs`](https://github.com/rcrdk/utils
 .cursor/rules
 .cursor/skills
 .cursor/commands
+.cursor/agents
 .claude/rules
 .claude/commands
 .claude/skills
+.claude/agents
 CLAUDE.md
 .cursorrules
 agents/rules/*.mdc
 agents/commands/rcrdk-*.md
+agents/personas/*.md
 agents/skills/*              # utils layout — omit when using .agents/skills/
 !agents/skills/README.md
 .agents/skills/              # saas-template layout (--skills bootstrap)
@@ -259,13 +354,13 @@ agents/skills/*              # utils layout — omit when using .agents/skills/
 .codebase-memory/
 ```
 
-Keep `agents/rules/README.md`, `agents/commands/README.md`, and `agents/skills/README.md` committed as pointers to this repo. Keep `agents/commit-messages.cursorrules` committed (real file, not a symlink).
+Keep `agents/rules/README.md`, `agents/commands/README.md`, `agents/personas/README.md`, and `agents/skills/README.md` committed as pointers to this repo. Keep `agents/commit-messages.cursorrules` committed (real file, not a symlink).
 
 ---
 
 ## Ecosystem
 
-agent-kit is the **rules + commands** layer for rcrdk TypeScript/React repos. These tools complement it — not vendored inside agent-kit, but designed to work together:
+agent-kit is the **rules + personas + commands + skills** layer for rcrdk TypeScript/React repos. These tools complement it — not vendored inside agent-kit, but designed to work together:
 
 | Tool | Role | How it connects |
 | ---- | ---- | ---------------- |
@@ -298,6 +393,8 @@ Skill content stays in upstream repos — agent-kit only documents the wiring pa
 
 | Resource | Link |
 | -------- | ---- |
+| [docs/foundations.md](docs/foundations.md) | Kit ↔ Cursor diagrams, role separation |
+| [docs/flows-and-adoption.md](docs/flows-and-adoption.md) | Flows A–H, adoption checklist, maintenance |
 | [indexes catalog](https://github.com/rcrdk/indexes) | Personal map of tools and workflows |
 | [saas-template](https://github.com/rcrdk/saas-template) | App template — agent-kit + skill submodules |
 | Cursor rules docs | https://cursor.com/docs/context/rules |

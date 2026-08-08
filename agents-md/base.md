@@ -55,6 +55,17 @@ This project uses **{{pm}}** and **{{testRunner}}**. See [agents/commands.md](ag
 {{run}} dev         # Dev server
 ```
 
+## Workflow (Strict / Lean)
+
+Agent-kit provides slash **personas** (`/intake`, `/plan`, `/do`, `/debug`, `/test`, `/review`, `/secure`, …) routed by [`workflow-orchestrator`](agents/rules/workflow-orchestrator.mdc). Quality mode and the `/secure` gate live in `project.mdc` (create or refresh with `/intake`).
+
+| Mode | Typical pipeline |
+| ---- | ---------------- |
+| **Strict** | `/plan` → `/do` → `/debug` → `/test` → `/review` → `/secure` if gate → `/doc` / `/git` |
+| **Lean** | `/do` → `/debug` if needed → `/review` → `/git` |
+
+Macros such as `/rcrdk-full-delivery` and `/rcrdk-hotfix` run multi-phase flows in one request. Close deliveries per [`honest-delivery`](agents/rules/honest-delivery.mdc) (symptom / cause / evidence). See [agent-kit docs](.agents/agent-kit/docs/flows-and-adoption.md).
+
 ## Boundaries
 
 ### Always do

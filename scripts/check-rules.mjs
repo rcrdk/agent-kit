@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 const KIT_ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const RULES_DIR = join(KIT_ROOT, 'rules')
 const COMMANDS_DIR = join(KIT_ROOT, 'commands')
+const PERSONAS_DIR = join(KIT_ROOT, 'personas')
 
 const TOOL_PATTERNS = [
 	{ pattern: /\bpnpm\b/, label: 'pnpm' },
@@ -51,6 +52,7 @@ const parseFrontMatter = (content) => {
 	const block = match[1]
 
 	return {
+		name: block.match(/^name:\s*(.+)$/m)?.[1]?.trim() ?? '',
 		description: block.match(/^description:\s*(.+)$/m)?.[1]?.trim() ?? '',
 		hasAlwaysApply: /^alwaysApply:\s*(true|false)\s*$/m.test(block),
 		alwaysApply: /^alwaysApply:\s*true\s*$/m.test(block),
@@ -117,6 +119,30 @@ for (const fileName of listFiles(COMMANDS_DIR, '.md')) {
 	checkTooling(fileName, content, { toolAllowlist: COMMAND_TOOL_ALLOWLIST, runnerAllowlist: new Set() })
 }
 
+for (const fileName of listFiles(PERSONAS_DIR, '.md')) {
+	const content = readFileSync(join(PERSONAS_DIR, fileName), 'utf8')
+	const frontMatter = parseFrontMatter(content)
+	const expectedName = fileName.replace(/\.md$/, '')
+
+	if (!frontMatter) {
+		report(`personas/${fileName}`, 'missing YAML front matter')
+		continue
+	}
+
+	if (!frontMatter.name) report(`personas/${fileName}`, 'front matter has no name (required for Cursor + Claude agents)')
+	else if (frontMatter.name !== expectedName) {
+		report(`personas/${fileName}`, `name "${frontMatter.name}" should match filename "${expectedName}"`)
+	}
+	if (!frontMatter.description) report(`personas/${fileName}`, 'front matter has no description')
+	if (frontMatter.hasAlwaysApply) {
+		report(`personas/${fileName}`, 'personas are agent files — omit alwaysApply (use name + description only)')
+	}
+	if (!/^#\s+\S/m.test(content)) report(`personas/${fileName}`, 'body has no "# Title" heading')
+
+	checkLinks(`personas/${fileName}`, content, PERSONAS_DIR)
+	checkTooling(`personas/${fileName}`, content, { toolAllowlist: new Set(), runnerAllowlist: new Set() })
+}
+
 const basePath = join(KIT_ROOT, 'agents-md', 'base.md')
 
 if (existsSync(basePath)) {
@@ -139,4 +165,4 @@ if (problems.length > 0) {
 	process.exit(1)
 }
 
-console.log('\n✓ rules, commands, and AGENTS.md base look consistent\n')
+console.log('\n✓ rules, commands, personas, and AGENTS.md base look consistent\n')
