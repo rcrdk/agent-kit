@@ -35,6 +35,7 @@
 - Never skip hooks (`--no-verify`) unless explicitly requested
 - Never use default exports for React components
 
+<!-- if:tests -->
 ## Testing
 
 - Tests run on **{{testRunner}}** — use its API, never mix runners
@@ -44,14 +45,22 @@
 - Extract `defaultProps`, `baseProps`, or `defaultOptions` when tests share common inputs
 - When fixing failing tests, prefer updating the test; ask before changing production behavior
 
+<!-- /if:tests -->
 ## Commands
 
+<!-- if:tests -->
 This project uses **{{pm}}** and **{{testRunner}}**. See [agents/commands.md](agents/commands.md) for the full reference. Key commands:
+<!-- /if:tests -->
+<!-- if:!tests -->
+This project uses **{{pm}}**. No test runner is configured — ignore test steps in the shared rules until one is added. See [agents/commands.md](agents/commands.md) for the full reference. Key commands:
+<!-- /if:!tests -->
 
 ```bash
 {{run}} typecheck   # Type check
 {{run}} lint:fix    # Lint and fix
+<!-- if:tests -->
 {{run}} test        # Unit tests
+<!-- /if:tests -->
 {{run}} dev         # Dev server
 ```
 
@@ -71,7 +80,9 @@ Macros such as `/rcrdk-full-delivery` and `/rcrdk-hotfix` run multi-phase flows 
 ### Always do
 
 - Run typecheck on changed files before committing
+<!-- if:tests -->
 - Run relevant tests before pushing
+<!-- /if:tests -->
 - Follow commit format: `type(scope): subject` (see [agents/rules/commit-messages.mdc](agents/rules/commit-messages.mdc))
 - Match existing naming and file structure conventions
 - Call the GitHub CLI only through the `gh-personal` alias — `zsh -ic 'gh-personal …'` (see [agents/rules/github-cli.mdc](agents/rules/github-cli.mdc))
@@ -94,7 +105,9 @@ Macros such as `/rcrdk-full-delivery` and `/rcrdk-hotfix` run multi-phase flows 
 - [ ] Commit includes scoped subject (when applicable) and valid type
 - [ ] Typecheck passes: `{{run}} typecheck`
 - [ ] Lint passes: `{{run}} lint`
+<!-- if:tests -->
 - [ ] Relevant tests pass: `{{run}} test:run`
+<!-- /if:tests -->
 - [ ] Diff is small and focused
 - [ ] No secrets committed
 

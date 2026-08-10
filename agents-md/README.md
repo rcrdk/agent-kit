@@ -26,6 +26,12 @@ Claude Code expands `@path` imports in `CLAUDE.md`; Cursor does not expand them 
 
 `base.md` may use `{{pm}}`, `{{run}}`, `{{addExact}}`, and `{{testRunner}}`. They are resolved per project at injection time from the `packageManager` field / lockfile and `devDependencies`.
 
+## Conditional blocks
+
+Content that only applies to some projects goes between `<!-- if:<flag> -->` and `<!-- /if:<flag> -->`; prefix the flag with `!` on both tags to invert it. The body is kept or dropped at injection time, and the markers never reach the generated `AGENTS.md`.
+
+Only `tests` exists today — true when Vitest or Jest is in `dependencies` / `devDependencies`. Guard every mention of a test command with it, otherwise projects without a runner get a checklist pointing at scripts they do not have.
+
 ## The rules block
 
 The same script injects a second block between `<!-- BEGIN:agent-kit-rules -->` and `<!-- END:agent-kit-rules -->`, generated from `rules/*.mdc` front matter — `@` imports for `alwaysApply: true`, links plus globs for the rest. It exists because Claude Code has no rules directory; Cursor gets the rules through `.cursor/rules`.

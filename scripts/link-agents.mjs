@@ -148,6 +148,7 @@ const LINKS = [
 	{ link: '.claude/agents', target: '../agents/personas' },
 	{ link: 'CLAUDE.md', target: 'AGENTS.md' },
 	{ link: '.cursorrules', target: CURSORRULES_FILE },
+	{ link: '.cursor/mcp.json', target: '../.mcp.json' },
 ]
 
 const counts = { created: 0, updated: 0, ok: 0 }
@@ -442,19 +443,34 @@ const detectTestRunner = (packageJson) => {
 	if (dependencies.vitest) return 'Vitest'
 	if (dependencies.jest) return 'Jest'
 
-	return "the project's test runner"
+	return null
 }
 
 const buildBaseTokens = () => {
 	const packageJson = readPackageJson()
 	const packageManager = detectPackageManager(packageJson)
 	const { run, addExact } = PACKAGE_MANAGERS[packageManager]
+	const testRunner = detectTestRunner(packageJson)
 
-	return { pm: packageManager, run, addExact, testRunner: detectTestRunner(packageJson) }
+	return { pm: packageManager, run, addExact, testRunner: testRunner ?? '', tests: Boolean(testRunner) }
 }
 
+// <!-- if:tests --> … <!-- /if:tests --> keeps the body only when the flag is on; if:!tests inverts it.
+const CONDITIONAL_BLOCK = /[ \t]*<!-- if:(!?)([a-z-]+) -->\n([\s\S]*?)[ \t]*<!-- \/if:\1\2 -->\n/g
+
+const renderConditionalBlocks = (content, tokens) =>
+	content.replace(CONDITIONAL_BLOCK, (_match, negation, name, body) => {
+		const isEnabled = Boolean(tokens[name])
+		const keepBody = negation === '!' ? !isEnabled : isEnabled
+
+		return keepBody ? body : ''
+	})
+
 const renderBaseTokens = (content, tokens) =>
-	content.replace(/\{\{(pm|run|addExact|testRunner)\}\}/g, (_match, token) => tokens[token])
+	renderConditionalBlocks(content, tokens).replace(
+		/\{\{(pm|run|addExact|testRunner)\}\}/g,
+		(_match, token) => tokens[token],
+	)
 
 const stripFrontMatter = (content) => content.replace(/^---[\s\S]*?---\n?/, '')
 
