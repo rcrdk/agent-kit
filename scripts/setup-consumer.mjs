@@ -11,7 +11,9 @@
  *   --skills              Use .agents/skills layout for skill submodules
  *   --add-submodule       Run git submodule add when .agents/agent-kit is missing
  *   --update              Fetch latest agent-kit (origin/main) and re-init all submodules
- *   --submodule-url <url> Submodule URL (default: git@github.com:rcrdk/agent-kit.git)
+ *   --submodule-url <url> Submodule URL (default: https://github.com/rcrdk/agent-kit.git)
+ *                         HTTPS by default so fresh clones and CI work without SSH keys;
+ *                         set a push URL locally with `git config submodule.<path>.url`
  *   --force-scripts       Overwrite scripts/setup-*.mjs from templates
  *   --dry-run             Print planned changes without writing
  *   --skip-run            Do not run submodule init / setup:agent-links at the end
@@ -24,7 +26,7 @@ import { fileURLToPath } from 'node:url'
 
 const KIT_ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const TEMPLATES_DIR = join(KIT_ROOT, 'templates')
-const DEFAULT_SUBMODULE_URL = 'git@github.com:rcrdk/agent-kit.git'
+const DEFAULT_SUBMODULE_URL = 'https://github.com/rcrdk/agent-kit.git'
 const AGENT_KIT_PATH = '.agents/agent-kit'
 const PACKAGE_MANAGERS = {
 	pnpm: { lockfiles: ['pnpm-lock.yaml'], run: 'pnpm', addExact: 'pnpm add -E' },
@@ -50,6 +52,7 @@ const GITIGNORE_ENTRIES_BASE = [
 	'agents/personas/*.md',
 	'agents/commit-messages.cursorrules',
 	'.claude/settings.local.json',
+	'.cursor/mcp.json',
 ]
 
 const GITIGNORE_ENTRIES_SKILLS_LAYOUT = ['.agents/skills/']
@@ -466,12 +469,6 @@ const main = () => {
 
 	writeFileIfNeeded({
 		path: join(consumerRoot, '.mcp.json'),
-		content: readTemplate('mcp.json'),
-		dryRun: options.dryRun,
-	})
-
-	writeFileIfNeeded({
-		path: join(consumerRoot, '.cursor/mcp.json'),
 		content: readTemplate('mcp.json'),
 		dryRun: options.dryRun,
 	})
