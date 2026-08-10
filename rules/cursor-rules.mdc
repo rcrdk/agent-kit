@@ -11,24 +11,21 @@ Use this rule when creating or editing Cursor rules. It defines where rules live
 
 ## 1. Location
 
-Rules live in the **[agent-kit](https://github.com/rcrdk/agent-kit)** repository, vendored at `.agents/agent-kit`:
+Rules originate in the **[agent-kit](https://github.com/rcrdk/agent-kit)** repository and are **copied into** each consumer project as committed files under `agents/rules/`. There is no submodule.
 
 All rules live in a single flat `rules/` folder and apply to **every** consumer project. There are no per-project rule folders and no overrides — when projects differ (layout, package manager, test runner), the rule itself must cover both cases and say how to detect which applies.
 
-Consumer repos get **symlinks** in `agents/rules/` via the `setup:agent-links` script. Symlinks in `.cursor/rules` and `.claude/rules` are generated locally and are not committed.
-
 ```
-agent-kit/                    # edit rules here
+agent-kit/                    # upstream source
 └── rules/*.mdc               # flat — every rule applies to every project
 
 PROJECT_ROOT/
-├── .agents/agent-kit/        # submodule
-├── agents/rules/             # generated symlinks → agent-kit
+├── agents/rules/*.mdc        # committed copies
 ├── .cursor/rules -> ../agents/rules
 └── .claude/rules -> ../agents/rules
 ```
 
-Never edit rule content in the consumer repo's `agents/rules/*.mdc` symlinks — edit agent-kit and bump the submodule.
+Editing a rule in a consumer repo is allowed — it is that project's file. Mirror anything reusable back into agent-kit, or the next copy-in silently reverts it.
 
 ## 2. Naming
 
@@ -81,4 +78,4 @@ alwaysApply: false
 - [ ] Body has a `# Rule Title` and clear instructions/examples.
 - [ ] Rule is focused and reasonably short.
 - [ ] Rule holds for every consumer project — no project-specific paths, package manager, or test runner assumed.
-- [ ] Consumer repos run `setup:agent-links` after submodule bump.
+- [ ] Consumer repos re-run `setup:agent-links` after copying in a new or renamed rule, so the rules index in `AGENTS.md` picks it up.

@@ -73,7 +73,7 @@ Agent-kit provides slash **personas** (`/intake`, `/plan`, `/do`, `/debug`, `/te
 | **Strict** | `/plan` → `/do` → `/debug` → `/test` → `/review` → `/secure` if gate → `/doc` / `/git` |
 | **Lean** | `/do` → `/debug` if needed → `/review` → `/git` |
 
-Macros such as `/rcrdk-full-delivery` and `/rcrdk-hotfix` run multi-phase flows in one request. Close deliveries per [`honest-delivery`](agents/rules/honest-delivery.mdc) (symptom / cause / evidence). See [agent-kit docs](.agents/agent-kit/docs/flows-and-adoption.md).
+Macros such as `/rcrdk-full-delivery` and `/rcrdk-hotfix` run multi-phase flows in one request. Close deliveries per [`honest-delivery`](agents/rules/honest-delivery.mdc) (symptom / cause / evidence). See [agent-kit docs](https://github.com/rcrdk/agent-kit/blob/main/docs/flows-and-adoption.md).
 
 ## Boundaries
 

@@ -6,7 +6,7 @@ How agent-kit relates to Cursor and a consuming app. Tables for humans live in t
 
 ```mermaid
 flowchart LR
-  subgraph kit [agent-kit submodule]
+  subgraph kit [agent-kit repository]
     rules[rules/*.mdc]
     personas[personas/*.md]
     commands[commands/*.md]
@@ -34,7 +34,7 @@ flowchart LR
   skills --> as --> cs
 ```
 
-The consumer vendors agent-kit at `.agents/agent-kit`. `setup:agent-links` creates symlinks under `agents/` and points `.cursor/*` / `.claude/*` at those folders.
+Kit content is **copied into** the consumer under `agents/` as committed files — the left-hand arrows are a one-time copy, not a live link. The consumer's own `setup:agent-links` then points `.cursor/*` and `.claude/*` at those folders.
 
 ## Role separation
 

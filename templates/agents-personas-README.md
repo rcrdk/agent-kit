@@ -1,8 +1,8 @@
-# Personas (generated)
+# Personas
 
-Persona files here are **symlinks** created by the `setup:agent-links` script from the [agent-kit](https://github.com/rcrdk/agent-kit) submodule (`.agents/agent-kit/personas/`).
+Workflow personas, committed as plain markdown. They originated in [agent-kit](https://github.com/rcrdk/agent-kit) and were copied in — there is no submodule.
 
-Edit personas in agent-kit, not here. Run `pnpm setup:agents` after clone or submodule update.
+Edit a persona here when this project needs it, and mirror the change in agent-kit. To pull newer ones, copy `personas/*.md` from an agent-kit checkout over this folder.
 
 - **Cursor:** `.cursor/agents` → `agents/personas/`
 - **Claude Code:** `.claude/agents` → `agents/personas/`

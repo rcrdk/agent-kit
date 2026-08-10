@@ -1,33 +1,31 @@
 #!/usr/bin/env node
 /**
- * Bootstrap agent-kit in a consumer repository.
+ * Install agent-kit into a consumer repository by copying its content in.
  *
- * Usage (from repo root, after agent-kit submodule exists or with --add-submodule):
- *   node .agents/agent-kit/scripts/setup-consumer.mjs
- *   node .agents/agent-kit/scripts/setup-consumer.mjs --skills
- *   node .agents/agent-kit/scripts/setup-consumer.mjs --add-submodule
+ * Consumers do not reference agent-kit at runtime: rules, personas, commands and
+ * skills are copied into <consumer>/agents/ as committed files, and the consumer
+ * gets its own scripts/setup-agent-links.mjs that only manages symlinks and
+ * generated files. There is no submodule and nothing is fetched on install.
+ *
+ * Usage — run from the consumer repo, pointing at an agent-kit checkout:
+ *   node /path/to/agent-kit/scripts/setup-consumer.mjs
+ *   node /path/to/agent-kit/scripts/setup-consumer.mjs --dry-run
  *
  * Options:
- *   --skills              Use .agents/skills layout for skill submodules
- *   --add-submodule       Run git submodule add when .agents/agent-kit is missing
- *   --update              Fetch latest agent-kit (origin/main) and re-init all submodules
- *   --submodule-url <url> Submodule URL (default: https://github.com/rcrdk/agent-kit.git)
- *                         HTTPS by default so fresh clones and CI work without SSH keys;
- *                         set a push URL locally with `git config submodule.<path>.url`
- *   --force-scripts       Overwrite scripts/setup-*.mjs from templates
- *   --dry-run             Print planned changes without writing
- *   --skip-run            Do not run submodule init / setup:agent-links at the end
+ *   --no-vendor      Wire scripts and config only; leave agents/ content untouched
+ *   --force-scripts  Overwrite scripts/setup-agent-links.mjs from the template
+ *   --dry-run        Print planned changes without writing
+ *   --skip-run       Do not run setup:agent-links at the end
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const KIT_ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const TEMPLATES_DIR = join(KIT_ROOT, 'templates')
-const DEFAULT_SUBMODULE_URL = 'https://github.com/rcrdk/agent-kit.git'
-const AGENT_KIT_PATH = '.agents/agent-kit'
+
 const PACKAGE_MANAGERS = {
 	pnpm: { lockfiles: ['pnpm-lock.yaml'], run: 'pnpm', addExact: 'pnpm add -E' },
 	yarn: { lockfiles: ['yarn.lock'], run: 'yarn', addExact: 'yarn add --exact' },
@@ -35,8 +33,12 @@ const PACKAGE_MANAGERS = {
 	npm: { lockfiles: ['package-lock.json'], run: 'npm run', addExact: 'npm install --save-exact' },
 }
 
-const GITIGNORE_ENTRIES_BASE = [
-	'# Agent symlinks and generated links (local only)',
+/**
+ * Only generated views are ignored. Everything under agents/ is committed —
+ * it is the consumer's own copy, not a checkout of something else.
+ */
+const GITIGNORE_ENTRIES = [
+	'# Agent symlinks and generated files (created by setup:agent-links)',
 	'.cursor/rules',
 	'.cursor/skills',
 	'.cursor/commands',
@@ -45,78 +47,29 @@ const GITIGNORE_ENTRIES_BASE = [
 	'.claude/commands',
 	'.claude/skills',
 	'.claude/agents',
+	'.claude/settings.local.json',
 	'CLAUDE.md',
 	'.cursorrules',
-	'agents/rules/*.mdc',
-	'agents/commands/rcrdk-*.md',
-	'agents/personas/*.md',
 	'agents/commit-messages.cursorrules',
-	'.claude/settings.local.json',
-	'.cursor/mcp.json',
-]
-
-const GITIGNORE_ENTRIES_SKILLS_LAYOUT = ['.agents/skills/']
-
-const GITIGNORE_ENTRIES_SKILLS_AGENTS = ['agents/skills/*', '!agents/skills/README.md']
-
-const GITIGNORE_ENTRIES_CODEBASE_MEMORY = [
 	'# Codebase Memory MCP (local index — see /rcrdk-index-codebase)',
 	'.codebase-memory/',
 ]
 
-const buildGitignoreEntries = (skills) => [
-	...GITIGNORE_ENTRIES_BASE,
-	...(skills ? GITIGNORE_ENTRIES_SKILLS_LAYOUT : GITIGNORE_ENTRIES_SKILLS_AGENTS),
-	...GITIGNORE_ENTRIES_CODEBASE_MEMORY,
+/** Folders copied verbatim from agent-kit into <consumer>/agents/. */
+const VENDORED = [
+	{ from: 'rules', to: 'agents/rules', match: (name) => name.endsWith('.mdc') },
+	{ from: 'personas', to: 'agents/personas', match: (name) => name.endsWith('.md') },
+	{ from: 'commands', to: 'agents/commands', match: (name) => name.endsWith('.md') },
 ]
 
-const buildPackageScripts = (run) => ({
-	'setup:submodules': 'node scripts/setup-submodules.mjs',
-	'setup:agent-links': 'node scripts/setup-agent-links.mjs',
-	'setup:agents': `${run} setup:submodules && ${run} setup:agent-links`,
-})
-
-const COMMANDS_README = `# Commands (generated)
-
-Slash command files here are **symlinks** from [agent-kit](https://github.com/rcrdk/agent-kit) (\`.agents/agent-kit/commands/\`).
-
-Edit commands in agent-kit, not here. Run \`pnpm setup:agents\` after clone or submodule update.
-
-See [agents/README.md](../README.md).
-`
+const buildPackageScripts = () => ({ 'setup:agent-links': 'node scripts/setup-agent-links.mjs' })
 
 const parseArgs = (argv) => {
-	const options = {
-		skills: false,
-		addSubmodule: false,
-		update: false,
-		submoduleUrl: DEFAULT_SUBMODULE_URL,
-		forceScripts: false,
-		dryRun: false,
-		skipRun: false,
-	}
+	const options = { vendor: true, forceScripts: false, dryRun: false, skipRun: false }
 
-	for (let index = 0; index < argv.length; index += 1) {
-		const arg = argv[index]
-
-		if (arg === '--skills') {
-			options.skills = true
-			continue
-		}
-
-		if (arg === '--add-submodule') {
-			options.addSubmodule = true
-			continue
-		}
-
-		if (arg === '--update') {
-			options.update = true
-			continue
-		}
-
-		if (arg === '--submodule-url') {
-			options.submoduleUrl = argv[index + 1] ?? DEFAULT_SUBMODULE_URL
-			index += 1
+	for (const arg of argv) {
+		if (arg === '--no-vendor') {
+			options.vendor = false
 			continue
 		}
 
@@ -149,21 +102,26 @@ const parseArgs = (argv) => {
 const resolveConsumerRoot = () => {
 	const fromGit = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' })
 
-	if (fromGit.status === 0 && fromGit.stdout.trim()) {
-		return fromGit.stdout.trim()
-	}
+	if (fromGit.status === 0 && fromGit.stdout.trim()) return fromGit.stdout.trim()
 
 	return process.cwd()
 }
 
 const readTemplate = (fileName) => readFileSync(join(TEMPLATES_DIR, fileName), 'utf8')
 
-const renderSetupAgentLinks = (skills) =>
-	readTemplate(skills ? 'setup-agent-links.with-skills.mjs' : 'setup-agent-links.mjs')
+const readPackageJson = (consumerRoot) => {
+	const packageJsonPath = join(consumerRoot, 'package.json')
+	if (!existsSync(packageJsonPath)) return {}
+
+	try {
+		return JSON.parse(readFileSync(packageJsonPath, 'utf8'))
+	} catch {
+		return {}
+	}
+}
 
 const detectPackageManager = (consumerRoot) => {
-	const packageJsonPath = join(consumerRoot, 'package.json')
-	const packageJson = existsSync(packageJsonPath) ? JSON.parse(readFileSync(packageJsonPath, 'utf8')) : {}
+	const packageJson = readPackageJson(consumerRoot)
 	const declared = String(packageJson.packageManager ?? '').split('@').at(0)
 
 	if (PACKAGE_MANAGERS[declared]) return declared
@@ -176,33 +134,63 @@ const detectPackageManager = (consumerRoot) => {
 }
 
 const detectTestRunner = (consumerRoot) => {
-	const packageJsonPath = join(consumerRoot, 'package.json')
-	if (!existsSync(packageJsonPath)) return "the project's test runner"
-
-	const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
+	const packageJson = readPackageJson(consumerRoot)
 	const dependencies = { ...packageJson.dependencies, ...packageJson.devDependencies }
 
 	if (dependencies.vitest) return 'Vitest'
 	if (dependencies.jest) return 'Jest'
 
-	return "the project's test runner"
+	return null
 }
 
-const renderTokens = (content, consumerRoot) => {
+const buildTokens = (consumerRoot) => {
 	const packageManager = detectPackageManager(consumerRoot)
+	const testRunner = detectTestRunner(consumerRoot)
 
-	const tokens = {
+	return {
 		pm: packageManager,
 		run: PACKAGE_MANAGERS[packageManager].run,
 		addExact: PACKAGE_MANAGERS[packageManager].addExact,
-		testRunner: detectTestRunner(consumerRoot),
+		testRunner: testRunner ?? "the project's test runner",
+		tests: Boolean(testRunner),
 	}
+}
 
-	return content.replace(/\{\{(pm|run|addExact|testRunner)\}\}/g, (_match, token) => tokens[token])
+// <!-- if:tests --> … <!-- /if:tests --> keeps the body only when the flag is on; if:!tests inverts it.
+const CONDITIONAL_BLOCK = /[ \t]*<!-- if:(!?)([a-z-]+) -->\n([\s\S]*?)[ \t]*<!-- \/if:\1\2 -->\n/g
+
+const renderConditionalBlocks = (content, tokens) =>
+	content.replace(CONDITIONAL_BLOCK, (_match, negation, name, body) => {
+		const isEnabled = Boolean(tokens[name])
+		const keepBody = negation === '!' ? !isEnabled : isEnabled
+
+		return keepBody ? body : ''
+	})
+
+const renderTokens = (content, consumerRoot) => {
+	const tokens = buildTokens(consumerRoot)
+
+	return renderConditionalBlocks(content, tokens).replace(
+		/\{\{(pm|run|addExact|testRunner)\}\}/g,
+		(_match, token) => tokens[token],
+	)
+}
+
+/**
+ * The shared AGENTS.md body is injected once, at install time. After that it is
+ * the consumer's prose — nothing regenerates it, so a project can adapt it.
+ */
+const renderAgentsMd = (consumerRoot) => {
+	const basePath = join(KIT_ROOT, 'agents-md/base.md')
+	const base = existsSync(basePath) ? readFileSync(basePath, 'utf8').trim() : ''
+	const template = readTemplate('AGENTS.md').replace('<!-- INSERT:agent-kit-base -->', base)
+
+	return renderTokens(template.replaceAll('__PROJECT_TITLE__', basename(consumerRoot)), consumerRoot)
 }
 
 const ensureDirectory = (directoryPath, dryRun) => {
 	if (existsSync(directoryPath)) return
+
 	if (dryRun) {
 		console.log(`  [dry-run] mkdir ${directoryPath}`)
 		return
@@ -214,12 +202,13 @@ const ensureDirectory = (directoryPath, dryRun) => {
 const writeFileIfNeeded = ({ path, content, dryRun, force = false }) => {
 	if (existsSync(path) && !force) {
 		const existing = readFileSync(path, 'utf8')
+
 		if (existing === content) {
 			console.log(`  ✓ ${path} (unchanged)`)
 			return false
 		}
 
-		console.log(`  ↷ ${path} (exists — skip; use --force-scripts or edit manually)`)
+		console.log(`  ↷ ${path} (exists — skip; edit manually or pass --force-scripts)`)
 		return false
 	}
 
@@ -234,10 +223,83 @@ const writeFileIfNeeded = ({ path, content, dryRun, force = false }) => {
 	return true
 }
 
-const mergeGitignore = (consumerRoot, dryRun, entries = GITIGNORE_ENTRIES) => {
+const listKitFiles = (kitFolder, match) => {
+	const sourcePath = join(KIT_ROOT, kitFolder)
+	if (!existsSync(sourcePath)) return []
+
+	return readdirSync(sourcePath, { withFileTypes: true })
+		.filter((entry) => entry.isFile() && match(entry.name))
+		.map((entry) => entry.name)
+		.sort()
+}
+
+const listKitSkills = () => {
+	const skillsPath = join(KIT_ROOT, 'skills')
+	if (!existsSync(skillsPath)) return []
+
+	return readdirSync(skillsPath, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory() && existsSync(join(skillsPath, entry.name, 'SKILL.md')))
+		.map((entry) => entry.name)
+		.sort()
+}
+
+/**
+ * Copies agent-kit content over the consumer's own copies. Files the consumer
+ * added itself are left alone — only names agent-kit ships are overwritten.
+ */
+const vendorContent = (consumerRoot, dryRun) => {
+	console.log('\nCopying agent-kit content')
+
+	for (const { from, to, match } of VENDORED) {
+		const fileNames = listKitFiles(from, match)
+
+		if (fileNames.length === 0) {
+			console.log(`  ! ${from}/ is empty in agent-kit — skipped`)
+			continue
+		}
+
+		if (dryRun) {
+			console.log(`  [dry-run] copy ${fileNames.length} files → ${to}/`)
+			continue
+		}
+
+		ensureDirectory(join(consumerRoot, to), dryRun)
+
+		for (const fileName of fileNames) {
+			cpSync(join(KIT_ROOT, from, fileName), join(consumerRoot, to, fileName))
+		}
+
+		console.log(`  + ${to}/ (${fileNames.length} files)`)
+	}
+
+	const skillNames = listKitSkills()
+
+	if (skillNames.length === 0) return
+
+	if (dryRun) {
+		console.log(`  [dry-run] copy ${skillNames.length} skills → agents/skills/`)
+		return
+	}
+
+	ensureDirectory(join(consumerRoot, 'agents/skills'), dryRun)
+
+	for (const skillName of skillNames) {
+		cpSync(join(KIT_ROOT, 'skills', skillName), join(consumerRoot, 'agents/skills', skillName), { recursive: true })
+	}
+
+	console.log(`  + agents/skills/ (${skillNames.length} skills)`)
+}
+
+const mergeGitignore = (consumerRoot, dryRun) => {
 	const gitignorePath = join(consumerRoot, '.gitignore')
 	const existing = existsSync(gitignorePath) ? readFileSync(gitignorePath, 'utf8') : ''
-	const missing = entries.filter((entry) => !existing.includes(entry))
+	const isComment = (entry) => entry.startsWith('#')
+	const candidates = GITIGNORE_ENTRIES.filter((entry) => !existing.includes(entry))
+	const hasRealEntry = candidates.some((entry) => !isComment(entry))
+
+	// A project that reworded the section headers still has the patterns — do not
+	// append orphan comments just because the wording drifted.
+	const missing = hasRealEntry ? candidates : []
 
 	if (missing.length === 0) {
 		console.log('  ✓ .gitignore (agent entries present)')
@@ -256,11 +318,44 @@ const mergeGitignore = (consumerRoot, dryRun, entries = GITIGNORE_ENTRIES) => {
 	console.log(`  + .gitignore (${missing.length} entries added)`)
 }
 
-const mergePackageJsonScripts = (consumerRoot, dryRun, run) => {
+/**
+ * agents/ holds verbatim copies of agent-kit files. Formatting them in the
+ * consumer would make every later copy-in diff every file.
+ */
+const mergePrettierignore = (consumerRoot, dryRun) => {
+	const prettierignorePath = join(consumerRoot, '.prettierignore')
+	if (!existsSync(prettierignorePath)) return
+
+	const existing = readFileSync(prettierignorePath, 'utf8')
+	if (existing.includes('/agents/rules')) {
+		console.log('  ✓ .prettierignore (agent entries present)')
+		return
+	}
+
+	const block = [
+		'# Copied verbatim from agent-kit. Formatting them here would make every future',
+		'# copy-in produce a diff in every file, hiding the changes that matter.',
+		'/agents/rules',
+		'/agents/personas',
+		'/agents/commands',
+		'/agents/skills',
+	].join('\n')
+
+	if (dryRun) {
+		console.log('  [dry-run] append agents/ entries to .prettierignore')
+		return
+	}
+
+	const separator = existing.endsWith('\n') ? '\n' : '\n\n'
+	writeFileSync(prettierignorePath, `${existing}${separator}${block}\n`, 'utf8')
+	console.log('  + .prettierignore (agents/ entries added)')
+}
+
+const mergePackageJsonScripts = (consumerRoot, dryRun) => {
 	const packageJsonPath = join(consumerRoot, 'package.json')
 
 	if (!existsSync(packageJsonPath)) {
-		console.log('  ! package.json not found — add setup:* scripts manually')
+		console.log('  ! package.json not found — add setup:agent-links manually')
 		return
 	}
 
@@ -269,9 +364,10 @@ const mergePackageJsonScripts = (consumerRoot, dryRun, run) => {
 
 	let changed = false
 
-	for (const [scriptName, scriptCommand] of Object.entries(buildPackageScripts(run))) {
+	for (const [scriptName, scriptCommand] of Object.entries(buildPackageScripts())) {
 		if (packageJson.scripts[scriptName] === scriptCommand) continue
-		if (packageJson.scripts[scriptName] && packageJson.scripts[scriptName] !== scriptCommand) {
+
+		if (packageJson.scripts[scriptName]) {
 			console.log(`  ! package.json scripts.${scriptName} exists with different value — skipped`)
 			continue
 		}
@@ -281,99 +377,17 @@ const mergePackageJsonScripts = (consumerRoot, dryRun, run) => {
 	}
 
 	if (!changed) {
-		console.log('  ✓ package.json scripts (setup:* present)')
+		console.log('  ✓ package.json scripts (setup:agent-links present)')
 		return
 	}
 
 	if (dryRun) {
-		console.log('  [dry-run] update package.json setup:* scripts')
+		console.log('  [dry-run] update package.json setup:agent-links script')
 		return
 	}
 
 	writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, '\t')}\n`, 'utf8')
-	console.log('  + package.json (setup:* scripts added)')
-}
-
-const ensureSubmodule = (consumerRoot, submoduleUrl, addSubmodule, dryRun) => {
-	const submodulePath = join(consumerRoot, AGENT_KIT_PATH)
-
-	if (existsSync(submodulePath)) {
-		console.log(`  ✓ ${AGENT_KIT_PATH} (present)`)
-		return
-	}
-
-	if (!addSubmodule) {
-		throw new Error(
-			`${AGENT_KIT_PATH} not found. Run with --add-submodule or:\n  git submodule add ${submoduleUrl} ${AGENT_KIT_PATH}`,
-		)
-	}
-
-	if (dryRun) {
-		console.log(`  [dry-run] git submodule add ${submoduleUrl} ${AGENT_KIT_PATH}`)
-		return
-	}
-
-	ensureDirectory(join(consumerRoot, '.agents'), dryRun)
-
-	const result = spawnSync('git', ['submodule', 'add', submoduleUrl, AGENT_KIT_PATH], {
-		cwd: consumerRoot,
-		stdio: 'inherit',
-	})
-
-	if (result.status !== 0) {
-		throw new Error('git submodule add failed')
-	}
-
-	console.log(`  + ${AGENT_KIT_PATH} submodule added`)
-}
-
-const updateAgentKitSubmodule = (consumerRoot, dryRun) => {
-	const submodulePath = join(consumerRoot, AGENT_KIT_PATH)
-
-	if (!existsSync(submodulePath)) {
-		console.log(`  ! ${AGENT_KIT_PATH} not found — skip update (use --add-submodule on fresh install)`)
-		return
-	}
-
-	const initResult = spawnSync('git', ['submodule', 'update', '--init', AGENT_KIT_PATH], {
-		cwd: consumerRoot,
-		stdio: 'inherit',
-	})
-
-	if (initResult.status !== 0) {
-		throw new Error('git submodule update --init failed for agent-kit')
-	}
-
-	if (dryRun) {
-		console.log(`  [dry-run] fetch origin/main in ${AGENT_KIT_PATH} and checkout`)
-		return
-	}
-
-	const fetchResult = spawnSync('git', ['fetch', 'origin', 'main'], {
-		cwd: submodulePath,
-		stdio: 'inherit',
-	})
-
-	if (fetchResult.status !== 0) {
-		throw new Error('git fetch origin main failed in agent-kit submodule')
-	}
-
-	const checkoutResult = spawnSync('git', ['checkout', 'FETCH_HEAD'], {
-		cwd: submodulePath,
-		stdio: 'inherit',
-	})
-
-	if (checkoutResult.status !== 0) {
-		throw new Error('git checkout FETCH_HEAD failed in agent-kit submodule')
-	}
-
-	const shaResult = spawnSync('git', ['rev-parse', '--short', 'HEAD'], {
-		cwd: submodulePath,
-		encoding: 'utf8',
-	})
-
-	const sha = shaResult.stdout?.trim() ?? 'unknown'
-	console.log(`  ↻ ${AGENT_KIT_PATH} updated to origin/main (${sha})`)
+	console.log('  + package.json (setup:agent-links added)')
 }
 
 const runCommand = (command, args, cwd, dryRun) => {
@@ -392,67 +406,47 @@ const main = () => {
 	const options = parseArgs(process.argv.slice(2))
 	const consumerRoot = resolveConsumerRoot()
 
-	console.log(`\nagent-kit consumer setup`)
-	const packageManager = detectPackageManager(consumerRoot)
-
-	console.log(`  root:    ${consumerRoot}`)
-	console.log(`  manager: ${packageManager}`)
-	console.log(`  skills:  ${options.skills ? 'yes (.agents/skills)' : 'no (agents/skills)'}`)
-	if (options.update) console.log('  update:  yes (fetch agent-kit + re-init submodules)')
-	if (options.dryRun) console.log('  mode:    dry-run\n')
-	else console.log('')
-
-	ensureSubmodule(consumerRoot, options.submoduleUrl, options.addSubmodule, options.dryRun)
-
-	if (options.update) {
-		updateAgentKitSubmodule(consumerRoot, options.dryRun)
+	if (consumerRoot === KIT_ROOT) {
+		throw new Error('Run this from the consumer repository, not from agent-kit itself.')
 	}
 
-	const gitignoreEntries = buildGitignoreEntries(options.skills)
-	mergeGitignore(consumerRoot, options.dryRun, gitignoreEntries)
+	const packageManager = detectPackageManager(consumerRoot)
 
-	writeFileIfNeeded({
-		path: join(consumerRoot, 'agents/rules/README.md'),
-		content: readTemplate('agents-rules-README.md'),
-		dryRun: options.dryRun,
-	})
+	console.log('\nagent-kit consumer setup')
+	console.log(`  kit:     ${KIT_ROOT}`)
+	console.log(`  root:    ${consumerRoot}`)
+	console.log(`  manager: ${packageManager}`)
+	console.log(`  vendor:  ${options.vendor ? 'yes (copy agents/ content)' : 'no (--no-vendor)'}`)
+	console.log(options.dryRun ? '  mode:    dry-run\n' : '')
 
-	writeFileIfNeeded({
-		path: join(consumerRoot, 'agents/commands/README.md'),
-		content: COMMANDS_README,
-		dryRun: options.dryRun,
-	})
+	if (options.vendor) vendorContent(consumerRoot, options.dryRun)
 
-	writeFileIfNeeded({
-		path: join(consumerRoot, 'agents/skills/README.md'),
-		content: readTemplate('agents-skills-README.md'),
-		dryRun: options.dryRun,
-	})
+	console.log('\nWiring config')
 
-	writeFileIfNeeded({
-		path: join(consumerRoot, 'agents/personas/README.md'),
-		content: readTemplate('agents-personas-README.md'),
-		dryRun: options.dryRun,
-	})
+	mergeGitignore(consumerRoot, options.dryRun)
+	mergePrettierignore(consumerRoot, options.dryRun)
 
-	writeFileIfNeeded({
-		path: join(consumerRoot, 'scripts/setup-submodules.mjs'),
-		content: readTemplate('setup-submodules.mjs'),
-		dryRun: options.dryRun,
-		force: options.forceScripts,
-	})
+	const stubs = [
+		['agents/README.md', 'agents-README.md'],
+		['agents/rules/README.md', 'agents-rules-README.md'],
+		['agents/commands/README.md', 'agents-commands-README.md'],
+		['agents/personas/README.md', 'agents-personas-README.md'],
+		['agents/skills/README.md', 'agents-skills-README.md'],
+	]
+
+	for (const [target, template] of stubs) {
+		writeFileIfNeeded({
+			path: join(consumerRoot, target),
+			content: readTemplate(template),
+			dryRun: options.dryRun,
+		})
+	}
 
 	writeFileIfNeeded({
 		path: join(consumerRoot, 'scripts/setup-agent-links.mjs'),
-		content: renderSetupAgentLinks(options.skills),
+		content: readTemplate('setup-agent-links.mjs'),
 		dryRun: options.dryRun,
-		force: true,
-	})
-
-	writeFileIfNeeded({
-		path: join(consumerRoot, 'agents/README.md'),
-		content: readTemplate('agents-README.md'),
-		dryRun: options.dryRun,
+		force: options.forceScripts,
 	})
 
 	writeFileIfNeeded({
@@ -463,7 +457,7 @@ const main = () => {
 
 	writeFileIfNeeded({
 		path: join(consumerRoot, 'AGENTS.md'),
-		content: readTemplate('AGENTS.md').replaceAll('__PROJECT_TITLE__', basename(consumerRoot)),
+		content: renderAgentsMd(consumerRoot),
 		dryRun: options.dryRun,
 	})
 
@@ -474,21 +468,23 @@ const main = () => {
 	})
 
 	writeFileIfNeeded({
+		path: join(consumerRoot, '.cursor/mcp.json'),
+		content: readTemplate('mcp.json'),
+		dryRun: options.dryRun,
+	})
+
+	writeFileIfNeeded({
 		path: join(consumerRoot, '.claude/settings.json'),
 		content: readTemplate('claude-settings.json'),
 		dryRun: options.dryRun,
 	})
 
-	mergePackageJsonScripts(consumerRoot, options.dryRun, PACKAGE_MANAGERS[packageManager].run)
+	mergePackageJsonScripts(consumerRoot, options.dryRun)
 
 	if (options.skipRun) {
-		console.log('\nSkipped submodule init and setup:agent-links (--skip-run)\n')
+		console.log('\nSkipped setup:agent-links (--skip-run)\n')
 		return
 	}
-
-	console.log('\nRunning setup:submodules …')
-	const submodulesStatus = runCommand('node', ['scripts/setup-submodules.mjs'], consumerRoot, options.dryRun)
-	if (submodulesStatus !== 0) process.exit(submodulesStatus)
 
 	console.log('\nRunning setup:agent-links …')
 	const linksStatus = runCommand('node', ['scripts/setup-agent-links.mjs'], consumerRoot, options.dryRun)
@@ -496,7 +492,7 @@ const main = () => {
 
 	console.log('\n✓ agent-kit consumer setup complete')
 	console.log('  Next: reload Cursor, run /rcrdk-index-codebase if using Codebase Memory MCP')
-	console.log('  Edit rules in agent-kit rules/ — every rule applies to every project\n')
+	console.log('  agents/ is now this project\'s own — commit it, and mirror reusable edits upstream\n')
 }
 
 try {

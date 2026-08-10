@@ -1,149 +1,136 @@
 ---
 name: rcrdk-setup-agent-kit
-description: Bootstrap or refresh agent-kit — submodule add/update, scripts, gitignore, symlinks, and setup:agents
-argument-hint: "[--skills] [--update] [--dry-run]"
+description: Install or refresh agent-kit — copy rules/personas/commands/skills in, wire scripts, gitignore, and symlinks
+argument-hint: "[--no-vendor] [--dry-run]"
 allowed-tools: Bash, Read, Edit, Write, Glob, Grep
 ---
 
 # Set up or refresh agent-kit in this project
 
-When this command runs, wire or **refresh** **[agent-kit](https://github.com/rcrdk/agent-kit)** in the **current git repository**: submodule (add or update), consumer scripts, gitignore entries, README stubs, and local symlinks for Cursor / Claude rules, commands, and skills.
+When this command runs, install or **refresh** **[agent-kit](https://github.com/rcrdk/agent-kit)** in the **current git repository**: copy its rules, personas, commands, and skills into `agents/`, write the project's own `scripts/setup-agent-links.mjs`, merge gitignore / prettierignore entries and the `setup:agent-links` package script, then rebuild the local symlinks.
 
-Works for **fresh installs** and **existing consumers** — always re-sync symlinks; optionally pull the latest agent-kit (and re-init skill submodules).
+agent-kit is **not** a dependency of the consumer. Nothing is added to `.gitmodules`, and nothing is fetched at install time — the copied files belong to this repo from then on.
 
 Do **not** commit unless the user explicitly asks. Do **not** push.
 
-## Goal
+## Step 0 — Locate an agent-kit checkout
 
-Make (or keep) this repo a standard agent-kit consumer so rules, commands, and bundled skills come from `.agents/agent-kit` and the `setup:agents` script keeps symlinks current.
+The installer lives in agent-kit, so a local clone is required. Look for one, in order:
 
-## Step 0 — Detect install state
+1. A path the user gave in the request.
+2. A sibling of the repo root — `../agent-kit`, `../../agent-kit`, `../boilerplates/agent-kit`.
+3. Ask the user for the path.
+
+If none exists, offer to clone it outside the project:
+
+```bash
+git clone git@github.com:rcrdk/agent-kit.git ~/dev/agent-kit
+```
+
+Never clone it **into** the consumer repo — that recreates the vendored-checkout problem this model removed.
+
+Confirm the checkout is current before copying from it:
+
+```bash
+git -C "$KIT" status --short && git -C "$KIT" pull --ff-only
+```
+
+A dirty or stale checkout silently ships the wrong content into the project.
+
+## Step 1 — Detect install state
 
 | State | Signals | Mode |
 | ----- | ------- | ---- |
-| **Fresh** | No `.agents/agent-kit/` | Install — needs `--add-submodule` |
-| **Installed** | `.agents/agent-kit/` exists | Refresh — update submodules + re-link |
-| **Partial** | Submodule present but missing `scripts/setup-agent-links.mjs` | Repair — run setup without `--add-submodule` |
+| **Fresh** | No `agents/rules/` | Install — full copy + wiring |
+| **Installed** | `agents/rules/*.mdc` present | Refresh — re-copy content, re-link |
+| **Legacy** | `.gitmodules` contains `.agents/agent-kit` | Migrate — see Step 4 |
 
-When **installed**, prefer **refresh** behavior (do not re-add the submodule). Infer the layout from existing files before asking the user.
+There is **no project key** and no layout flag. agent-kit rules are flat and apply to every repo; the installer detects the package manager (lockfile / `packageManager`) and test runner (`devDependencies`) itself, and skills always land in `agents/skills/`.
 
-There is **no project key**. agent-kit rules are flat and apply to every repo; the setup script detects the package manager (lockfile / `packageManager` field) and the test runner (`devDependencies`) on its own.
+## Step 2 — Check for local edits before overwriting
 
-## Step 1 — Detect layout
+Refresh **overwrites every file agent-kit ships**. Before running it on an installed project, look for deliberate local changes:
 
-Check whether this repo uses **skill submodules** under `.agents/` (e.g. superpowers, payment skills):
+```bash
+git -C "$KIT" --no-pager diff --no-index --stat "$KIT/rules" agents/rules
+```
 
-- **Yes** → pass `--skills` (symlinks skills into `.agents/skills/`, like saas-template).
-- **No** → omit `--skills` (default: `agents/skills/`, like utils).
+Report anything that differs and ask before proceeding — a project may have adapted a shared rule on purpose. Files the project added itself are untouched by the copy.
 
-When **installed**, infer from `scripts/setup-agent-links.mjs`:
-
-- `SKILLS_LINK_DIR = '.agents/skills'` → pass `--skills`
-- `SKILLS_LINK_DIR = 'agents/skills'` → omit `--skills`
-
-Also check:
-
-| Path | Meaning |
-| ---- | ------- |
-| `.agents/agent-kit/` | Submodule present — refresh mode |
-| `scripts/setup-agent-links.mjs` | Prior setup — merge missing gitignore / scripts |
-| `agents/rules/*.mdc` tracked in git | Legacy — setup removes stale index entries |
-| `.gitmodules` with entries beyond agent-kit | Skill submodules — re-init on refresh |
-
-## Step 2 — Run setup script
+## Step 3 — Run the installer
 
 From the **repository root** (`git rev-parse --show-toplevel`):
 
-### A) Already installed (default refresh)
-
-Pull latest agent-kit, re-init all submodules to recorded SHAs, sync consumer files, refresh symlinks:
-
 ```bash
-node .agents/agent-kit/scripts/setup-consumer.mjs [--skills] --update
-```
-
-Use this when the user runs `/rcrdk-setup-agent-kit` on an existing consumer (even if they only said "update" or "refresh").
-
-### B) Fresh install — submodule not present yet
-
-```bash
-node .agents/agent-kit/scripts/setup-consumer.mjs [--skills] --add-submodule
-```
-
-Default submodule URL: `git@github.com:rcrdk/agent-kit.git`. Use `--submodule-url https://github.com/rcrdk/agent-kit.git` if SSH is unavailable.
-
-### C) Re-bootstrap scripts from latest templates
-
-When `setup-agent-links.mjs` or `setup-submodules.mjs` drifted from agent-kit templates:
-
-```bash
-node .agents/agent-kit/scripts/setup-consumer.mjs [--skills] --force-scripts [--update]
-```
-
-Ask before `--force-scripts` unless the user explicitly asked to refresh scripts.
-
-### D) Preview without writes
-
-```bash
-node .agents/agent-kit/scripts/setup-consumer.mjs [--skills] [--update] --dry-run
+node "$KIT"/scripts/setup-consumer.mjs              # copy content + wire everything
+node "$KIT"/scripts/setup-consumer.mjs --no-vendor  # wiring only, leave agents/ alone
+node "$KIT"/scripts/setup-consumer.mjs --dry-run    # preview
+node "$KIT"/scripts/setup-consumer.mjs --force-scripts  # also regenerate the linker
 ```
 
 The script:
 
-1. Adds / verifies `.agents/agent-kit` submodule (`--add-submodule` on fresh install)
-2. With `--update`: fetches latest `origin/main` for agent-kit, then `git submodule update --init --recursive` for all submodules
-3. Appends missing gitignore entries (Cursor/Claude symlinks, skill links, `.codebase-memory/`)
-4. Writes / merges `scripts/setup-submodules.mjs`, `scripts/setup-agent-links.mjs`, README stubs, `agents/commit-messages.cursorrules`
-5. Adds `setup:submodules`, `setup:agent-links`, `setup:agents` to `package.json` when missing
-6. Runs `setup:submodules` + `setup:agent-links` (refreshes all rule, command, and skill symlinks)
+1. Copies `rules/*.mdc`, `personas/*.md`, `commands/rcrdk-*.md`, and `skills/*/` into `agents/`
+2. Appends missing gitignore entries (Cursor/Claude symlinks, `CLAUDE.md`, `.cursorrules`, `.codebase-memory/`) and prettierignore entries for the copied folders
+3. Writes `scripts/setup-agent-links.mjs`, the `agents/*/README.md` stubs, `agents/commands.md`, `AGENTS.md`, `.mcp.json`, `.cursor/mcp.json`, `.claude/settings.json` when missing
+4. Adds `setup:agent-links` to `package.json` when missing
+5. Runs `setup:agent-links` — symlinks plus `agents/commit-messages.cursorrules` and the `AGENTS.md` rules block
 
-If agent-kit is not cloned yet and the script cannot be run, add the submodule manually first:
+`AGENTS.md` is only written when absent. On an existing project the shared body is **not** refreshed — it is that project's prose. Apply base changes by hand.
+
+## Step 4 — Migrating a legacy submodule consumer
+
+If `.gitmodules` still lists `.agents/agent-kit`:
 
 ```bash
-git submodule add git@github.com:rcrdk/agent-kit.git .agents/agent-kit
-git submodule update --init --recursive
-node .agents/agent-kit/scripts/setup-consumer.mjs [--skills]
+git submodule deinit -f .agents/agent-kit
+git rm -f .agents/agent-kit
+rm -rf .git/modules/.agents/agent-kit
+git rm -f .gitmodules          # only when no other submodules remain
+find agents/rules agents/commands agents/personas -maxdepth 1 -type l -delete
 ```
 
-### After `--update`
+Then run Step 3, and clean up the leftovers:
 
-The parent repo may show `.agents/agent-kit` as modified (new submodule SHA). Tell the user to commit that pointer when they want the team pinned to the new agent-kit version.
+- Delete `scripts/setup-submodules.mjs`; drop `setup:submodules` / `setup:agents` from `package.json`, pointing `predev` at `setup:agent-links` and `prepare` at `husky`
+- Remove `agents/rules/*.mdc`, `agents/commands/rcrdk-*.md`, `agents/personas/*.md`, `agents/skills/*` from `.gitignore` — those files are tracked now
+- Drop the `<!-- BEGIN:agent-kit-base -->` / `<!-- END:agent-kit-base -->` markers from `AGENTS.md`, keeping the prose between them; keep the `agent-kit-rules` markers
 
-## Step 3 — Verify
+## Step 5 — Verify
 
-After the script succeeds:
+1. `git submodule status` is empty and `.agents/agent-kit` is gone.
+2. Symlinks resolve: `.cursor/rules`, `.cursor/agents`, `.cursor/commands`, `.cursor/skills`, the four `.claude/*` equivalents, `CLAUDE.md`, `.cursorrules`.
+3. `agents/rules/*.mdc`, `agents/personas/*.md`, `agents/commands/rcrdk-*.md`, `agents/skills/*/SKILL.md` are real files and **tracked** by git.
+4. Re-running `setup:agent-links` reports everything up to date (idempotent), and `CI=true node scripts/setup-agent-links.mjs` exits 0 without writing.
+5. Always-on rules are present: `workflow-orchestrator`, `honest-delivery`, `ask-before-commit`.
+6. Slash commands appear in Cursor / Claude after a reload: `/rcrdk-commit-unstaged`, `/rcrdk-full-delivery`, …
+7. Optionally run `/intake` to create `project.mdc`, and `/rcrdk-index-codebase` for Codebase Memory MCP.
 
-1. Confirm symlinks exist: `.cursor/rules`, `.cursor/agents`, `.cursor/commands`, `.cursor/skills`, `.claude/agents`, `agents/rules/*.mdc`, `agents/personas/*.md`, `agents/commands/*.md`, skill symlinks under `agents/skills/` or `.agents/skills/`.
-2. Confirm bundled skills (e.g. `karpathy-guidelines`), workflow rules (`workflow-orchestrator`, `honest-delivery`), and `ask-before-commit` are linked when using a recent agent-kit SHA.
-3. Confirm slash commands appear in Cursor / Claude (reload if needed): `/rcrdk-commit-unstaged`, `/rcrdk-setup-agent-kit`, `/rcrdk-full-delivery`, etc.
-4. Optionally run `/intake` to create `project.mdc`, and `/rcrdk-index-codebase` if using Codebase Memory MCP.
-
-## Step 4 — Summarize
+## Step 6 — Summarize
 
 Reply with:
 
 ```markdown
-## agent-kit <setup | refresh> complete
+## agent-kit <install | refresh | migration> complete
 
-- **Mode**: <fresh install | refresh>
-- **Submodule**: `.agents/agent-kit` <added | updated to <sha> | already at <sha>>
-- **Skills layout**: <agents/skills | .agents/skills>
-- **Scripts**: `setup:agents` (submodules + symlinks)
-- **Rules**: `rules/*.mdc` (flat — all projects)
-- **Personas**: `personas/*.md` → `.cursor/agents` + `.claude/agents`
-- **Commands**: `commands/*.md` → `.cursor/commands`
+- **Mode**: <fresh install | refresh | migrated from submodule>
+- **Source**: `<path to agent-kit checkout>` @ `<sha>`
+- **Copied**: <n> rules · <n> personas · <n> commands · <n> skills → `agents/`
+- **Scripts**: `setup:agent-links` (symlinks + generated files)
+- **Local edits detected**: <none | list>
 
 ### Next steps
 
 1. Reload Cursor if rules/personas/commands/skills did not appear.
-2. Run `/intake` to generate `project.mdc` (optional but recommended).
-3. Run `/rcrdk-index-codebase` for Codebase Memory MCP (optional).
-4. Commit submodule pointer, `.gitmodules`, scripts, README stubs, and `.gitignore` when ready.
+2. Review the diff under `agents/` and commit it — it is this repo's content now.
+3. Run `/intake` to generate `project.mdc` (optional but recommended).
+4. Run `/rcrdk-index-codebase` for Codebase Memory MCP (optional).
 ```
 
 ## Hard boundaries
 
 1. Do not commit or push unless the user explicitly asks.
-2. Do not overwrite existing `scripts/setup-*.mjs` without `--force-scripts` — report and ask if regeneration is needed.
-3. Do not edit rule or command **content** in the consumer repo — those live in agent-kit.
-4. Do not remove legacy tracked rule files from git history in this command — the setup script only clears stale index entries for symlink paths.
+2. Do not clone agent-kit inside the consumer repository.
+3. Do not overwrite `scripts/setup-agent-links.mjs` without `--force-scripts` — report and ask if regeneration is needed.
+4. Do not overwrite local edits under `agents/` without reporting them first (Step 2).
+5. Do not rewrite the shared body of an existing `AGENTS.md` — only the rules block is generated.

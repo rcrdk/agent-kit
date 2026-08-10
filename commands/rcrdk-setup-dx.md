@@ -70,7 +70,7 @@ From the repository root (`git rev-parse --show-toplevel`):
 
 ## Step 3 — Load canonical configs
 
-**Prefer** `.agents/agent-kit/templates/dx/` (see [templates/dx/README.md](../templates/dx/README.md)). Fall back to a local [rcrdk/utils](https://github.com/rcrdk/utils) clone, then GitHub raw.
+**Prefer** `templates/dx/` from a local agent-kit checkout (see [templates/dx/README.md](../templates/dx/README.md)). Fall back to a local [rcrdk/utils](https://github.com/rcrdk/utils) clone, then GitHub raw.
 
 | Module | Template path(s) | Install as |
 | ------ | ---------------- | ---------- |
@@ -150,7 +150,7 @@ For each **selected** module, in dependency order:
   - `pre-commit` → `<run> lint-staged`
   - `commit-msg` → `<run> commitlint --edit "$1"`
   - `pre-push` → `<run> typecheck && <run> test:run` (adapt to the project's test script)
-- Set `"prepare": "husky"` in `package.json` (merge with existing `prepare` — with agent-kit present it becomes `"<run> setup:submodules && husky"`; append `husky` rather than replace agent setup).
+- Set `"prepare": "husky"` in `package.json`. If a `prepare` script already exists, append `husky` rather than replacing what is there.
 
 **package-scripts**
 
