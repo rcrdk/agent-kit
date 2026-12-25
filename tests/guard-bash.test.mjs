@@ -8,54 +8,28 @@ import { evaluateCommand } from '../.claude/hooks/rcrdk-guard-bash.mjs'
 const HOOK_PATH = fileURLToPath(new URL('../.claude/hooks/rcrdk-guard-bash.mjs', import.meta.url))
 
 const CASES = {
-	deny: [
-		'gh pr view',
-		'cd app && gh pr view',
-		'/opt/homebrew/bin/gh api user',
-		'GH_CONFIG_DIR=~/.x gh pr list',
-		'gh-myside pr list',
-		"zsh -ic 'gh pr view'",
-		"zsh -ic 'GH_CONFIG_DIR=~/.x gh pr view'",
-		'echo $(gh api user)',
-		'echo "login: $(gh api user)"',
-		'echo `gh api user`',
-		'true\ngh pr view',
-		'(gh pr view)',
-		'if true; then gh pr view; fi',
-		'env FOO=1 gh pr view',
-		'cat list | xargs -n 1 gh pr view',
-		'ls 2>&1 | gh pr create --body-file -',
-		'gh pr view && git push --force',
-		'jq .login <<< "$(gh api user)"',
-		'jq . <<< "$j"\ngh pr merge 3',
-		'timeout 30 gh pr list',
-		'timeout -k 5 30 gh pr list',
-		'nice -n 5 gh pr list',
-		'2>/dev/null gh pr list',
-		'> out.txt gh pr list',
-		'tools=(a $(gh api user))',
-	],
 	allow: [
-		"zsh -ic 'gh-personal pr view --json url'",
-		'grep gh file.txt',
-		'echo "gh pr"',
-		"echo '$(gh api user)'",
+		'gh pr view --json url',
+		'gh pr create --body-file - && git status',
+		'grep "push --force" file.txt',
+		'echo "git push --force"',
+		"echo '$(git push --force)'",
 		'git commit -m "explain --no-verify"',
 		'git commit -m "--no-verify"',
-		'git commit -am "never use gh"',
+		'git commit -am "never git push --force"',
 		'git commit -uno -m x',
 		'git push origin main',
 		'git push -n origin main',
 		'git log --grep="push --force"',
-		'command -v gh',
-		'tools=(gh git jq)',
+		'command -v git push --force',
+		'args=(git push --force)',
 		'[[ $name =~ ^(gh|git)$ ]]',
 		'[[ $name =~ (gh|git) ]] && echo yes',
 		'case $x in\n  gh) echo a ;;\n  git|gh) echo b ;;\nesac',
 		'git -C app status',
-		'ls # gh pr view',
-		'git commit -m "$(cat <<\'EOF\'\nfix(cli): stop (once) using\ngh pr view\ngit push --force\nEOF\n)"',
-		'cat <<EOF > notes.md\ngh pr view\nEOF',
+		'ls # git push --force',
+		'git commit -m "$(cat <<\'EOF\'\nfix(cli): stop (once) using\ngit push --force\nEOF\n)"',
+		'cat <<EOF > notes.md\ngit push --force\nEOF',
 		'',
 	],
 	ask: [
@@ -76,6 +50,29 @@ const CASES = {
 		'git push --mirror',
 		'git -C app commit -m x',
 		'git -C app push',
+		'cd app && git push --force',
+		'/usr/bin/git push --force',
+		'FOO=1 git push --force',
+		"zsh -ic 'git push --force'",
+		"zsh -ic 'FOO=1 git push --force'",
+		'echo $(git push --force)',
+		'echo "out: $(git push --force)"',
+		'echo `git push --force`',
+		'true\ngit push --force',
+		'(git push --force)',
+		'if true; then git push --force; fi',
+		'case $x in\n  a) git push --force ;;\nesac',
+		'env FOO=1 git push --force',
+		'cat list | xargs -n 1 git push --force origin',
+		'ls 2>&1 | git push --force',
+		'gh pr view && git push --force',
+		'jq . <<< "$(git push --force)"',
+		'timeout 30 git push --force',
+		'timeout -k 5 30 git push --force',
+		'nice -n 5 git push --force',
+		'2>/dev/null git push --force',
+		'> out.txt git push --force',
+		'args=(a $(git push --force))',
 	],
 }
 
@@ -87,22 +84,18 @@ for (const [decision, commands] of Object.entries(CASES)) {
 	}
 }
 
-test('deny reason names gh-personal', () => {
-	assert.match(evaluateCommand('gh pr view').reason, /gh-personal/)
-})
-
 const runHook = (input) => spawnSync('node', [HOOK_PATH], { input, encoding: 'utf8' })
 
-test('prints a deny decision', () => {
-	const { status, stdout } = runHook(JSON.stringify({ tool_input: { command: 'gh pr view' } }))
+test('prints an ask decision', () => {
+	const { status, stdout } = runHook(JSON.stringify({ tool_input: { command: 'git push --force' } }))
 	const output = JSON.parse(stdout).hookSpecificOutput
 
 	assert.equal(status, 0)
 	assert.equal(output.hookEventName, 'PreToolUse')
-	assert.equal(output.permissionDecision, 'deny')
+	assert.equal(output.permissionDecision, 'ask')
 })
 
-for (const input of ['not json', '', '{}', '{"tool_input":{"command":"ls"}}']) {
+for (const input of ['not json', '', '{}', '{"tool_input":{"command":"ls"}}', '{"tool_input":{"command":"gh pr view"}}']) {
 	test(`stays silent for ${JSON.stringify(input)}`, () => {
 		const { status, stdout } = runHook(input)
 		assert.deepEqual([status, stdout], [0, ''])

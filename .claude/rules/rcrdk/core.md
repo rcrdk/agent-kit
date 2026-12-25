@@ -33,15 +33,9 @@ Detect the package manager from `packageManager` in `package.json`, then the loc
 
 ## GitHub CLI
 
-Every GitHub CLI call goes through the personal alias, in an interactive zsh:
-
-```bash
-zsh -ic 'gh-personal pr view --json number,url,title,state'
-```
-
-- Never use plain `gh`, `gh-myside`, another alias, or the expanded `GH_CONFIG_DIR=… gh` form.
-- Before GitHub work, `zsh -ic 'gh-personal api user --jq .login'` must print `rcrdk`. `rcrdkw` is the wrong account.
-- If the alias is missing, the login is wrong, or access is refused, say what you saw and stop. Do not work around it.
+- Use `gh` directly, without aliases or a custom `GH_CONFIG_DIR`.
+- Before changing anything on GitHub, `gh api user --jq .login` must print `rcrdk`. `rcrdkw` is the wrong account.
+- If the login is wrong or access is refused, say what you saw and stop. Do not switch accounts or work around it.
 
 ## Finding code
 
