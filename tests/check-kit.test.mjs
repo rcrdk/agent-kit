@@ -5,7 +5,6 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import { checkKit } from '../scripts/check-kit.mjs'
-import { buildManifest } from '../scripts/lib/manifest.mjs'
 
 const skill = ({ name, description = 'Does a thing. Use when testing.', extra = '', body = '' }) =>
 	`---\nname: ${name}\ndescription: ${description}\n${extra}---\n\n# Title\n\n${body}\n`
@@ -25,13 +24,9 @@ const writeFiles = (root, files) => {
 	}
 }
 
-const writeManifest = (root) =>
-	writeFileSync(join(root, '.claude/agent-kit.json'), JSON.stringify(buildManifest(join(root, '.claude'), '1.0.0')))
-
 const makeKit = (overrides = {}) => {
 	const root = mkdtempSync(join(tmpdir(), 'check-kit-'))
 	writeFiles(root, { ...BASE_FILES, ...overrides })
-	writeManifest(root)
 	return root
 }
 
@@ -91,10 +86,4 @@ test('ignores worktrees and scratch folders', () => {
 	const root = makeKit()
 	writeFiles(root, { '.claude/worktrees/a/.claude/rules/rcrdk/x.mdc': 'x', '.superpowers/note.md': '[x](missing.md)' })
 	assert.deepEqual(checkKit(root), [])
-})
-
-test('rejects stale hash', () => {
-	const root = makeKit()
-	writeFiles(root, { '.claude/rules/rcrdk/core.md': '# Changed\n' })
-	assert.ok(checkKit(root).some((problem) => /stale/.test(problem)))
 })

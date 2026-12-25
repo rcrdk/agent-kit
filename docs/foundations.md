@@ -51,4 +51,4 @@ Nothing is called fixed until symptom, cause, and evidence agree. [core.md](../.
 
 ## Why one copied folder
 
-Each project owns its copy and can change it. Nothing is fetched or linked, so a fresh clone works at once. File hashes in `agent-kit.json` make later updates safe.
+Each project owns its copy and can change it. Nothing is fetched or linked, so a fresh clone works at once. The kit commit recorded in `agent-kit.json` lets a later update tell the kit's changes from the project's.
