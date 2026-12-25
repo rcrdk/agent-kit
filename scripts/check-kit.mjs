@@ -12,10 +12,11 @@ import { fileURLToPath } from 'node:url'
 const CORE_RULE = '.claude/rules/rcrdk/core.md'
 const MAX_CORE_BYTES = 8192
 const MAX_DESCRIPTION_LENGTH = 300
+const AGENT_TOOLS = new Set(['Read', 'Grep', 'Glob'])
+const SETTINGS = '.claude/settings.json'
 const SKIPPED_PATHS = new Set([
 	'.git',
 	'node_modules',
-	'docs/superpowers',
 	'.codebase-memory',
 	'.superpowers',
 	'.claude/worktrees',
@@ -33,6 +34,7 @@ const TOOL_PATTERNS = [
 const TOOL_ALLOWLIST = new Set([
 	'.claude/rules/rcrdk/core.md',
 	'.claude/rules/rcrdk/package-installation.md',
+	'.claude/rules/rcrdk/test-mocks.md',
 	'.claude/rules/rcrdk/test-runner.md',
 	'.claude/rules/rcrdk/writing-rules.md',
 	'.claude/skills/rcrdk-setup-dev-tools/SKILL.md',
@@ -134,6 +136,72 @@ const checkKitText = (path, content) => {
 	].filter(Boolean)
 }
 
+/** Agents review with fresh eyes, so they must not be able to change anything. */
+const checkAgent = (content, skills) => {
+	const block = content.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
+	const tools = block.match(/^tools:[^\S\n]*(.+)$/m)?.[1].split(',').map((tool) => tool.trim()) ?? []
+	const preloaded = [...(block.match(/^skills:\n((?:\s+-.*\n?)+)/m)?.[1] ?? '').matchAll(/-\s*(\S+)/g)]
+
+	return [
+		tools.length === 0 && 'has no tools list, so it would get every tool',
+		...tools.filter((tool) => !AGENT_TOOLS.has(tool)).map((tool) => `tool ${tool} is not read-only`),
+		...preloaded.filter(([, name]) => !skills.has(name)).map(([, name]) => `unknown skill ${name}`),
+	].filter(Boolean)
+}
+
+const checkJson = (content) => {
+	try {
+		JSON.parse(content)
+		return []
+	} catch (error) {
+		return [`is not valid JSON (${error.message})`]
+	}
+}
+
+const checkHooks = (root, content) =>
+	[...content.matchAll(/\$\{CLAUDE_PROJECT_DIR\}\/([^"\s]+)/g)]
+		.map((match) => match[1])
+		.filter((target) => !existsSync(join(root, target)))
+		.map((target) => `hook file does not exist → ${target}`)
+
+/** Paths in the "Template path(s)" column, the second one, of a templates README. */
+const checkTemplateTable = (root, path, content) =>
+	content
+		.split('\n')
+		.filter((line) => /^\| `/.test(line))
+		.flatMap((line) => [...(line.split('|')[2] ?? '').matchAll(/`([^`]+)`/g)].map((match) => match[1]))
+		.filter((target) => !existsSync(join(root, dirname(path), target)))
+		.map((target) => `template does not exist → ${target}`)
+
+const checkReadme = ({ content, skills, rules }) => {
+	const listedSkills = new Map(
+		[...content.matchAll(/^\| `\/(rcrdk-[a-z-]+)`( 👤)? \|/gm)].map((match) => [match[1], Boolean(match[2])]),
+	)
+	const listedRules = new Set(
+		[...content.matchAll(/^\| \[`[^`]+`\]\(\.claude\/rules\/rcrdk\/([a-z-]+)\.md\)/gm)].map((match) => match[1]),
+	)
+	const totals = [
+		['skills', skills.size],
+		['rules', rules.length],
+	]
+
+	return [
+		...[...skills].flatMap(([name, { isDisabled }]) => {
+			if (!listedSkills.has(name)) return [`skill ${name} is not in the tables`]
+			return listedSkills.get(name) === isDisabled ? [] : [`👤 mark of ${name} does not match its front matter`]
+		}),
+		...rules.filter((name) => !listedRules.has(name)).map((name) => `rule ${name} is not in the tables`),
+		...totals.flatMap(([label, total]) => {
+			const stated = content.match(new RegExp(`\\[(\\d+) ${label}\\]`))?.[1]
+			return stated && Number(stated) !== total ? [`says ${stated} ${label}, but there are ${total}`] : []
+		}),
+		...[...content.matchAll(/· (\d+) rules<\/summary>([\s\S]*?)<\/details>/g)].flatMap(([, stated, table]) => {
+			const total = table.match(/^\| \[`/gm)?.length ?? 0
+			return Number(stated) === total ? [] : [`a group says ${stated} rules, but lists ${total}`]
+		}),
+	]
+}
+
 export const checkKit = (root) => {
 	const entries = walk(root)
 	const files = entries.filter((entry) => !entry.isSymlink).map((entry) => entry.path)
@@ -163,7 +231,29 @@ export const checkKit = (root) => {
 			].map((problem) => `${path}: ${problem}`)
 		})
 
-	return [...structureProblems, ...contentProblems]
+	const rules = files
+		.filter((path) => /^\.claude\/rules\/rcrdk\/[^/]+\.md$/.test(path))
+		.map((path) => basename(path, '.md'))
+
+	const configProblems = files.flatMap((path) => {
+		const isJson = path.startsWith('.claude/') && path.endsWith('.json')
+		const isAgent = /^\.claude\/agents\/[^/]+\.md$/.test(path)
+		const isTemplateTable = path.endsWith('/templates/README.md')
+
+		return [
+			...(isJson ? checkJson(read(path)) : []),
+			...(path === SETTINGS ? checkHooks(root, read(path)) : []),
+			...(isAgent ? checkAgent(read(path), skills) : []),
+			...(isTemplateTable ? checkTemplateTable(root, path, read(path)) : []),
+			...(path === 'README.md' ? checkReadme({ content: read(path), skills, rules }) : []),
+		].map((problem) => `${path}: ${problem}`)
+	})
+
+	const missingProblems = [SETTINGS, 'README.md']
+		.filter((path) => !files.includes(path))
+		.map((path) => `${path}: is missing`)
+
+	return [...structureProblems, ...contentProblems, ...configProblems, ...missingProblems]
 }
 
 const main = () => {

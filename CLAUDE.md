@@ -9,7 +9,7 @@ node scripts/check-kit.mjs   # validate the kit
 node --test                  # run all tests
 ```
 
-Run both after every change under `.claude/`. Projects copy committed content, so commit only a kit that validates.
+Run both after every change under `.claude/`. The `Check kit` workflow runs them on pull requests and on `main`. Projects copy committed content, so commit only a kit that validates.
 
 ## Structure
 
@@ -22,6 +22,7 @@ Run both after every change under `.claude/`. Projects copy committed content, s
 
 ## Project rules
 
+- GitHub account: `rcrdk`.
 - Edit files in `.claude/` directly. There is no build step.
 - Never add symlinks, `.mdc` files, or content for other tools.
 - Every kit file in `.claude/` has `rcrdk` at the start of its file or folder name, except `settings.json`. That is how kit files are told apart from project files.
