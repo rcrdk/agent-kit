@@ -40,7 +40,7 @@ Strict or Lean is set in `.claude/rules/project.md`. Sensitive surfaces are list
 
 ## Adopting the kit
 
-1. Ask a Claude session to install it. See [how to use](../README.md#how-to-use).
+1. Ask a Claude session to install it. See [quick start](../README.md#quick-start).
 2. Run `/rcrdk-setup-project` and check the values it marks as inferred.
 3. Agree on Strict or Lean.
 4. Optional: `/rcrdk-setup-dev-tools`, `/rcrdk-index-codebase`, and [browser control](browser-control.md).
@@ -53,7 +53,7 @@ Older versions kept content in `agents/` and linked `.claude/` and `.cursor/` to
 1. Remove the links in `.claude/` and `.cursor/`, and the `CLAUDE.md` and `.cursorrules` links. The content stays in `agents/`.
 2. Move files that exist only in this project out of `agents/`. Project rules go to `.claude/rules/`, as `.md` with `paths`. Project skills go to `.claude/skills/`.
 3. Compare kit files the project edited with the new versions, and carry over what still matters.
-4. Install the kit as described in [how to use](../README.md#how-to-use).
+4. Install the kit as described in [quick start](../README.md#quick-start).
 5. Rename `AGENTS.md` to `CLAUDE.md`, and remove the block between the `agent-kit-rules` markers and links into `agents/`.
 6. Move `project.mdc` to `.claude/rules/project.md`, without its front matter.
 7. Delete `agents/`, `scripts/setup-agent-links.mjs`, and the `setup:agent-links` script and anything that calls it, such as `predev`.

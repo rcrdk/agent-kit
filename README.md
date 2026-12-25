@@ -1,47 +1,64 @@
 # Agent Kit
 
-A ready-to-copy `.claude/` folder for [Claude Code](https://code.claude.com/docs), made for rcrdk TypeScript and React projects. It adds 38 `/rcrdk-*` skills, coding rules that load when they are relevant, two read-only review agents, and a guard for risky Git commands.
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%" alt="Agent Kit: one .claude folder for Claude Code, with skills for each task, rules for each file type, review agents, a Git guard, and permissions">
+</p>
 
-Everything is a real file. There are no symlinks, no build step, and nothing to run after cloning a project that uses it.
+Agent Kit is a ready-to-copy `.claude/` folder for [Claude Code](https://code.claude.com/docs), made for TypeScript and React projects. Claude then plans, builds, tests, and reviews the same way in every project, and asks before it does something risky.
 
-**Contents:** [How to use](#how-to-use) · [Skills](#skills) · [Rules](#rules) · [Agents](#agents) · [MCP servers](#mcp-servers) · [Hook and permissions](#hook-and-permissions) · [Updating](#updating) · [Changing the kit](#changing-the-kit)
+| Part | What it does | When it works |
+| --- | --- | --- |
+| [38 skills](#skills) | Steps for one kind of task, such as planning or fixing a bug | You type `/rcrdk-…`, or Claude picks one that matches |
+| [33 rules](#rules) | Standards for code, tests, docs, and security | One loads always, the others with matching files |
+| [2 agents](#agents) | Independent code and security reviews | A skill starts them, or you ask |
+| [1 hook and permissions](#hook-and-permissions) | Ask before risky Git commands, and block `.env` files | On every matching action |
+| [3 MCP servers](#mcp-servers) | Search the code graph and control a browser | Optional; you install them |
 
-## How to use
+Everything is a real file that each project owns: no symlinks, no build step, no package to install.
 
-### 1. Install
+**Jump to:** [Quick start](#quick-start) · [Which skill?](#which-skill) · [Skills](#skills) · [Rules](#rules) · [Agents](#agents) · [MCP servers](#mcp-servers) · [Updating](#updating) · [For AI agents](#for-ai-agents)
 
-Clone the kit once, next to your projects:
+## Quick start
+
+You need [Claude Code](https://code.claude.com/docs), Git, and Node.js 22 or later.
+
+**1. Clone the kit** once, next to your projects:
 
 ```bash
-git clone git@github.com:rcrdk/agent-kit.git
+git clone https://github.com/rcrdk/agent-kit.git
 ```
 
-Open Claude Code in the project that should get the kit, and ask, with the path to your clone:
+**2. Ask Claude to install it.** Open Claude Code in your project and send this, with the path to your clone:
 
 ```text
-Install the agent kit from ../agent-kit. Follow .claude/skills/rcrdk-update-agent-kit/SKILL.md in that folder.
+Install the agent kit from ../agent-kit.
+Follow .claude/skills/rcrdk-update-agent-kit/SKILL.md in that folder.
 ```
 
-Claude copies the whole `.claude/` folder, because skills link to rules and agents. It keeps your files, merges `settings.json`, and does not commit. Review the diff first.
+Claude keeps your files, merges `settings.json`, and does not commit. Review the diff.
 
-### 2. Set up the project
-
-1. Start a new Claude Code session at the project root and accept the workspace trust prompt.
-2. Run `/rcrdk-setup-project` to create `.claude/rules/project.md` and, if missing, `CLAUDE.md`.
-3. Commit `.claude/`. Add `.claude/settings.local.json` to `.gitignore`.
-4. If the project uses Prettier, add `.claude/` to `.prettierignore`. Otherwise formatting makes kit files look edited, and updates stop reaching them.
-
-> **Coming from the old layout?** If `.claude/rules` and similar paths are symlinks into `agents/`, follow [moving from the old layout](docs/flows-and-adoption.md#moving-from-the-old-layout) first.
-
-The hook requires Node.js 22 or later.
-
-### 3. Work
-
-Describe the task in your own words, and Claude picks a matching skill. Or type the command and the task:
+**3. Set up the project.** Start a new session, accept the workspace trust prompt, and run:
 
 ```text
-/rcrdk-plan-task add a coupon field to the checkout
+/rcrdk-setup-project
 ```
+
+It writes your stack, commands, and conventions to `.claude/rules/project.md`, and a starter `CLAUDE.md` if there is none.
+
+**4. Commit `.claude/`.** Add `.claude/settings.local.json` to `.gitignore`. If you use Prettier, add `.claude/` to `.prettierignore`; otherwise formatted kit files look edited in later updates.
+
+**5. Work.** Describe the task in your own words, or name a skill:
+
+```text
+/rcrdk-debug-and-fix the cart total is wrong after removing an item
+```
+
+> [!NOTE]
+> The kit follows its author's setup: skills start with `rcrdk`, and [core.md](.claude/rules/rcrdk/core.md) expects the `rcrdk` GitHub account. Change the account there if you use another.
+>
+> If `.claude/rules` in your project is a symlink into `agents/`, follow [moving from the old layout](docs/flows-and-adoption.md#moving-from-the-old-layout) first.
+
+## Which skill?
 
 | You want to | Start with |
 | --- | --- |
@@ -53,7 +70,16 @@ Describe the task in your own words, and Claude picks a matching skill. Or type 
 | Check a branch before merging | `/rcrdk-check-project-rules`, then `/rcrdk-review-code-and-security` |
 | Commit finished work | `/rcrdk-commit-changes` |
 
-Rules need no command: they load by themselves. More paths are in [flows and adoption](docs/flows-and-adoption.md).
+This is the usual path for a feature. `/rcrdk-deliver-feature` covers it in one request, from planning on:
+
+```mermaid
+flowchart LR
+  A["Clarify"] --> B["Plan"] --> C["Implement"] --> D["Test"] --> E["Review"] --> F["Summarize"]
+  D -.->|fails| G["Find root cause"] -.-> C
+  E -.->|issues| C
+```
+
+Small changes need fewer steps. More paths are in [flows and adoption](docs/flows-and-adoption.md).
 
 ## Skills
 
@@ -136,13 +162,18 @@ A skill is a set of steps for one kind of task. Type `/rcrdk-` in Claude Code to
 
 A rule is a standard Claude follows while it works. Only `core` loads in every session. The others load when Claude opens a matching file, so they cost nothing until then.
 
-### Every session
+### Loaded in every session
 
 | Rule | What it is for |
 | --- | --- |
 | [`core`](.claude/rules/rcrdk/core.md) | Engineering basics, Git and GitHub limits, how to find code, security, honest delivery, and the Strict and Lean workflows |
 
-### TypeScript: `*.ts` and `*.tsx`
+### Loaded with matching files
+
+Open a group to see its rules.
+
+<details>
+<summary><strong>TypeScript: <code>*.ts</code> and <code>*.tsx</code></strong> · 15 rules</summary>
 
 | Rule | What it is for |
 | --- | --- |
@@ -162,14 +193,20 @@ A rule is a standard Claude follows while it works. Only `core` loads in every s
 | [`strict-equality`](.claude/rules/rcrdk/strict-equality.md) | `===` and `!==` |
 | [`react-components`](.claude/rules/rcrdk/react-components.md) | Props, structure, styling, and accessibility. Loads for `*.tsx` |
 
-### TypeScript and JavaScript
+</details>
+
+<details>
+<summary><strong>TypeScript and JavaScript</strong> · 2 rules</summary>
 
 | Rule | What it is for |
 | --- | --- |
 | [`data-fetching`](.claude/rules/rcrdk/data-fetching.md) | No N+1 requests |
 | [`security`](.claude/rules/rcrdk/security.md) | Input validation, safe output, and API handlers |
 
-### Files under `src/`
+</details>
+
+<details>
+<summary><strong>Files under <code>src/</code></strong> · 4 rules</summary>
 
 | Rule | What it is for |
 | --- | --- |
@@ -178,7 +215,10 @@ A rule is a standard Claude follows while it works. Only `core` loads in every s
 | [`deduplication`](.claude/rules/rcrdk/deduplication.md) | One shared helper for repeated logic |
 | [`utility-functions`](.claude/rules/rcrdk/utility-functions.md) | Utilities as `const` arrow functions. Loads for `utils/` folders |
 
-### Tests: `*.spec.ts` and `*.spec.tsx`
+</details>
+
+<details>
+<summary><strong>Tests: <code>*.spec.ts</code> and <code>*.spec.tsx</code></strong> · 8 rules</summary>
 
 | Rule | What it is for |
 | --- | --- |
@@ -191,13 +231,18 @@ A rule is a standard Claude follows while it works. Only `core` loads in every s
 | [`test-element-selection`](.claude/rules/rcrdk/test-element-selection.md) | Semantic queries first, then `data-testid` |
 | [`test-fixing`](.claude/rules/rcrdk/test-fixing.md) | Fix the test before suspecting production code |
 
-### Other files
+</details>
+
+<details>
+<summary><strong>Other files</strong> · 3 rules</summary>
 
 | Rule | What it is for |
 | --- | --- |
 | [`documentation`](.claude/rules/rcrdk/documentation.md) | What to document and when. Loads for `docs/` and Markdown |
 | [`package-installation`](.claude/rules/rcrdk/package-installation.md) | Ask before changing dependencies, and pin versions. Loads for `package.json` |
 | [`writing-rules`](.claude/rules/rcrdk/writing-rules.md) | How to write a rule. Loads for `.claude/rules/` |
+
+</details>
 
 Your project's own facts go in `.claude/rules/project.md`, which `/rcrdk-setup-project` creates.
 
@@ -224,7 +269,7 @@ An MCP server gives Claude extra tools. These are the ones the kit is written to
 | [Chrome DevTools](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Controls Chrome, and reads console, network, and performance | You need to see a page work, or find out why it is slow | Ask once per session |
 | [Playwright](https://github.com/microsoft/playwright-mcp) | Controls Chrome, Firefox, or WebKit | The project already uses Playwright, or you need another browser | Ask once per session |
 
-**Codebase Memory: graph first.** Claude asks the graph where something is and what depends on it, then opens only the files it needs. This uses fewer tokens than reading files to search. Set it up with `/rcrdk-index-codebase`, and run that again after large changes. The rule is in [core](.claude/rules/rcrdk/core.md).
+**Codebase Memory: graph first.** Claude asks the graph where something is and what depends on it, then opens only the files it needs. This uses fewer tokens than reading files to search. Set it up with `/rcrdk-index-codebase`, and run that again after large changes. The index stays outside the repository, in `~/.cache/codebase-memory-mcp/`. Setup, storage, and upgrades are in [code index](docs/code-index.md).
 
 **Browsers: allow them per session.** Page snapshots, screenshots, and traces can use many tokens, so the skills ask before the first use in a session. Install Chrome DevTools or Playwright, not both. Setup and safety are in [browser control](docs/browser-control.md).
 
@@ -238,7 +283,7 @@ An MCP server gives Claude extra tools. These are the ones the kit is written to
 
 Commits and pushes ask in auto mode too; this was checked for `git commit` with Claude Code 2.1.318. In a run with nobody to ask, such as `claude -p`, they are refused.
 
-These catch mistakes. They are **not a security boundary**: a script or an unusual command can get around them. A recursive `grep`, for example, can still read an `.env` file. The hook needs Node.js, and Claude Code must start at the project root to find it. The GitHub CLI section of `core.md` names the `rcrdk` account; change it if you use another.
+These catch mistakes. They are **not a security boundary**: a script or an unusual command can get around them. A recursive `grep`, for example, can still read an `.env` file. The hook needs Node.js, and Claude Code must start at the project root to find it.
 
 ## Updating
 
@@ -268,6 +313,21 @@ Only committed kit content is copied. Commit or stash your own `.claude/` change
 | `.claude/settings.json` | Shared |
 | `CLAUDE.md`, `.claude/rules/project.md`, everything else | Project |
 
+## For AI agents
+
+If you are an AI agent reading this repository, start here:
+
+| Your task | Read first |
+| --- | --- |
+| Install or update the kit in a project | [rcrdk-update-agent-kit](.claude/skills/rcrdk-update-agent-kit/SKILL.md). Follow it from the project root |
+| Change the kit itself | [CLAUDE.md](CLAUDE.md), then [writing-rules](.claude/rules/rcrdk/writing-rules.md) for rules |
+| Find a skill or rule | The tables above. Files are `.claude/skills/<name>/SKILL.md` and `.claude/rules/rcrdk/<name>.md` |
+| Know what always applies | [core.md](.claude/rules/rcrdk/core.md) |
+
+- Copy the whole `.claude/` folder, not single skills: skills link to rules and to each other.
+- In a project, names that start with `rcrdk` belong to the kit. Everything else belongs to the project.
+- 👤 marks skills with `disable-model-invocation: true`. Suggest them, and start one only when the user asks.
+
 ## Changing the kit
 
 Edit files in `.claude/` directly. See [CLAUDE.md](CLAUDE.md) for the project rules and [writing-rules](.claude/rules/rcrdk/writing-rules.md) for the rule format.
@@ -290,5 +350,6 @@ node --test
 
 - [Foundations](docs/foundations.md): how the pieces connect
 - [Flows and adoption](docs/flows-and-adoption.md): which skill to use when
+- [Code index](docs/code-index.md): Codebase Memory MCP setup and storage
 - [Browser control](docs/browser-control.md): Chrome DevTools and Playwright MCP setup
 - [Credits and licenses](.claude/skills/rcrdk-licenses.md)
