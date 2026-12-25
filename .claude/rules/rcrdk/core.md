@@ -45,7 +45,13 @@ zsh -ic 'gh-personal pr view --json number,url,title,state'
 
 ## Finding code
 
-When the Codebase Memory MCP is available, use it before text search or broad reads: architecture and symbols first, then only the files the task needs, then one dependency level at a time. Search the whole repository only when it cannot answer or the user asks. If the project is not indexed, run `index_repository` once. When the server is unavailable, search normally.
+When the Codebase Memory MCP is available, ask the graph before opening files. It answers in fewer tokens than reading files to find something.
+
+1. `get_architecture` for the structure, `search_graph` for symbols, and `trace_path` for callers, dependencies, and the impact of a change.
+2. `get_code_snippet` for one symbol instead of its whole file.
+3. Read a file when you will edit it, when it is not code, or when the graph cannot answer. Go one dependency level at a time.
+
+The index can be behind the code, so confirm in the file before editing or reporting a finding. If the project is not indexed, run `index_repository` once. When the server is unavailable, search normally.
 
 Before working in an area, read its page in `docs/` if there is one. Update that page in the same change when behavior, routes, or architecture change.
 

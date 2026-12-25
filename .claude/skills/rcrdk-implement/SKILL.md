@@ -30,7 +30,7 @@ If `.claude/rules/project.md` names a design system, use its components and toke
 
 ## Before finishing
 
-Run typecheck, lint, and the relevant tests, and read the output. Stop when the definition of done is met.
+Run typecheck, lint, and the relevant tests, and read the output. If the change is visible in a web page, also check it there: [browser evidence](../rcrdk-verify-fix/references/browser-evidence.md). Stop when the definition of done is met.
 
 ## Handoff
 
