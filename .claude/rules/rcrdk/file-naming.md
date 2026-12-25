@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'src/**'
+  - '**/src/**'
 ---
 
 # File Naming Convention

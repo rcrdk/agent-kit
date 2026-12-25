@@ -1,8 +1,8 @@
 ---
 paths:
-  - 'src/utils/**/*'
-  - 'src/shared/utils/**/*'
-  - 'src/features/**/utils/**/*'
+  - '**/src/utils/**/*'
+  - '**/src/shared/utils/**/*'
+  - '**/src/features/**/utils/**/*'
 ---
 
 # Utility Functions
