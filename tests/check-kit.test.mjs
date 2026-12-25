@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { test } from 'node:test'
+
+import { checkKit } from '../scripts/check-kit.mjs'
+import { buildManifest } from '../scripts/lib/manifest.mjs'
+
+const skill = ({ name, description = 'Does a thing. Use when testing.', extra = '', body = '' }) =>
+	`---\nname: ${name}\ndescription: ${description}\n${extra}---\n\n# Title\n\n${body}\n`
+
+const BASE_FILES = {
+	'.claude/settings.json': '{}\n',
+	'.claude/rules/rcrdk/core.md': '# Core\n',
+	'.claude/rules/rcrdk/scoped.md': "---\npaths:\n  - '**/*.ts'\n---\n\n# Scoped\n",
+	'.claude/skills/rcrdk-on/SKILL.md': skill({ name: 'rcrdk-on' }),
+	'.claude/skills/rcrdk-off/SKILL.md': skill({ name: 'rcrdk-off', extra: 'disable-model-invocation: true\n' }),
+}
+
+const writeFiles = (root, files) => {
+	for (const [path, content] of Object.entries(files)) {
+		mkdirSync(dirname(join(root, path)), { recursive: true })
+		writeFileSync(join(root, path), content)
+	}
+}
+
+const writeManifest = (root) =>
+	writeFileSync(join(root, '.claude/agent-kit.json'), JSON.stringify(buildManifest(join(root, '.claude'), '1.0.0')))
+
+const makeKit = (overrides = {}) => {
+	const root = mkdtempSync(join(tmpdir(), 'check-kit-'))
+	writeFiles(root, { ...BASE_FILES, ...overrides })
+	writeManifest(root)
+	return root
+}
+
+const withSkill = (options) => ({ '.claude/skills/rcrdk-on/SKILL.md': skill({ name: 'rcrdk-on', ...options }) })
+
+test('accepts a valid kit', () => {
+	assert.deepEqual(checkKit(makeKit()), [])
+})
+
+const REJECTED = [
+	['rejects mdc files', { '.claude/rules/rcrdk/a.mdc': 'x' }, /\.mdc/],
+	['rejects unprefixed skill', { '.claude/skills/foo/SKILL.md': skill({ name: 'foo' }) }, /rcrdk-/],
+	['rejects name mismatch', withSkill({ name: 'rcrdk-other' }), /name/],
+	['rejects missing description', withSkill({ description: '' }), /description/],
+	['rejects long description', withSkill({ description: `Use when ${'x'.repeat(292)}` }), /300/],
+	['rejects old description style', withSkill({ description: 'Activated with /x. Use when y' }), /Activated with/],
+	['requires "Use when"', withSkill({ description: 'Does a thing.' }), /Use when/],
+	['rejects a description YAML cannot parse', withSkill({ description: 'Does this: that. Use when x' }), /quote/],
+	['requires paths', { '.claude/rules/rcrdk/scoped.md': '# Scoped\n' }, /paths/],
+	['limits core size', { '.claude/rules/rcrdk/core.md': 'x'.repeat(8193) }, /8192/],
+	['rejects dead links', withSkill({ body: '[x](missing.md)' }), /missing\.md/],
+	['rejects unknown skill reference', withSkill({ body: 'See `/rcrdk-nope`' }), /rcrdk-nope/],
+	['rejects plugin references', withSkill({ body: 'Load superpowers:tdd' }), /superpowers:/],
+	['rejects running a disabled skill', withSkill({ body: 'Run `/rcrdk-off`' }), /rcrdk-off/],
+	['rejects hardcoded package manager', withSkill({ body: 'Type pnpm test' }), /pnpm/],
+]
+
+for (const [name, overrides, pattern] of REJECTED) {
+	test(name, () => {
+		const problems = checkKit(makeKit(overrides))
+		assert.ok(
+			problems.some((problem) => pattern.test(problem)),
+			`expected ${pattern} in ${JSON.stringify(problems)}`,
+		)
+	})
+}
+
+test('rejects symlinks', () => {
+	const root = makeKit()
+	symlinkSync('core.md', join(root, '.claude/rules/rcrdk/link.md'))
+	assert.ok(checkKit(root).some((problem) => /symlink/.test(problem)))
+})
+
+test('allows suggesting a disabled skill', () => {
+	assert.deepEqual(checkKit(makeKit(withSkill({ body: 'Suggest `/rcrdk-off` to the user' }))), [])
+})
+
+test('allows docs for people to say "run" for a disabled skill', () => {
+	assert.deepEqual(checkKit(makeKit({ 'README.md': 'Run `/rcrdk-off`\n' })), [])
+})
+
+test('ignores links and references inside code blocks', () => {
+	assert.deepEqual(checkKit(makeKit(withSkill({ body: '```md\n[x](missing.md) /rcrdk-nope\n```' }))), [])
+})
+
+test('ignores worktrees and scratch folders', () => {
+	const root = makeKit()
+	writeFiles(root, { '.claude/worktrees/a/.claude/rules/rcrdk/x.mdc': 'x', '.superpowers/note.md': '[x](missing.md)' })
+	assert.deepEqual(checkKit(root), [])
+})
+
+test('rejects stale hash', () => {
+	const root = makeKit()
+	writeFiles(root, { '.claude/rules/rcrdk/core.md': '# Changed\n' })
+	assert.ok(checkKit(root).some((problem) => /stale/.test(problem)))
+})
