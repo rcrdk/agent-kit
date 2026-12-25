@@ -8,6 +8,7 @@
 | Small change, Lean | `/rcrdk-implement` → `/rcrdk-review-code` |
 | Urgent small fix | `/rcrdk-hotfix` |
 | Bug, cause unknown | `/rcrdk-find-root-cause` to understand it, `/rcrdk-debug-and-fix` to fix it |
+| Continue a saved plan | `/rcrdk-implement continue docs/plans/<task>.md` |
 | Vague request | `/rcrdk-clarify-requirements` → `/rcrdk-plan-task` |
 | Choosing between features | `/rcrdk-prioritize-product` → `/rcrdk-plan-task` |
 | Before merging | `/rcrdk-check-project-rules`, then `/rcrdk-review-code-and-security` |
