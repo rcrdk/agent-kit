@@ -233,11 +233,12 @@ An MCP server gives Claude extra tools. These are the ones the kit is written to
 | Command | Result |
 | --- | --- |
 | `git commit --no-verify`, `git push --no-verify`, any force push | Asks you |
+| Reading or editing `.env`, `.env.local`, `.env.*.local`, `.env.production` | Blocked by `permissions.deny`, at any depth. `.env.example` stays readable |
 | `git commit`, `git push` | Asks you, through `permissions.ask`, or the hook for `git -C <dir> commit` |
 
 Commits and pushes ask in auto mode too; this was checked for `git commit` with Claude Code 2.1.318. In a run with nobody to ask, such as `claude -p`, they are refused.
 
-These catch mistakes. They are **not a security boundary**: a script or an unusual command can get around them. The hook needs Node.js, and Claude Code must start at the project root to find it. The GitHub CLI section of `core.md` names the `rcrdk` account; change it if you use another.
+These catch mistakes. They are **not a security boundary**: a script or an unusual command can get around them. A recursive `grep`, for example, can still read an `.env` file. The hook needs Node.js, and Claude Code must start at the project root to find it. The GitHub CLI section of `core.md` names the `rcrdk` account; change it if you use another.
 
 ## Updating
 
