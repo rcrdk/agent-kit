@@ -1,6 +1,6 @@
 ---
 name: rcrdk-modern-web
-description: "Finds current web platform guidance with browser support and fallbacks. Use when building or changing HTML, CSS, or browser code: dialogs, popovers, forms, layout, animation, accessibility, Core Web Vitals, passkeys. Not for backend, CI, or tooling."
+description: "Finds current web platform guidance with browser support and fallbacks. Use when planning, building, or reviewing HTML, CSS, or browser code: dialogs, popovers, forms, layout, animation, accessibility, Core Web Vitals, passkeys. Not for backend, CI, or tooling."
 ---
 
 # Modern web
@@ -45,6 +45,12 @@ Long output is saved to a temporary file. Read that whole file.
 - Do not opt in to origin trials or volatile features unless the user asks.
 
 Before finishing, compare the code with the guide, including its fallbacks. Name the guides used in the summary.
+
+## When planning or reviewing
+
+Do steps 1 and 2 only, and do not change code. Retrieve a guide only if its content would change the plan or the finding. Otherwise the search result is enough. Report each match in one line: the guide id, what it would replace, and whether it needs a fallback, if you read the guide.
+
+It is a suggestion. Existing code that works is not a problem because a newer API exists.
 
 ## Modernizing existing code
 
