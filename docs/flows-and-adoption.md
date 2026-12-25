@@ -11,6 +11,7 @@
 | Vague request | `/rcrdk-clarify-requirements` → `/rcrdk-plan-task` |
 | Choosing between features | `/rcrdk-prioritize-product` → `/rcrdk-plan-task` |
 | Before merging | `/rcrdk-check-project-rules`, then `/rcrdk-review-code-and-security` |
+| HTML, CSS, or browser API work | `/rcrdk-modern-web`, then `/rcrdk-implement` |
 | Slow page or endpoint | `/rcrdk-optimize-performance` |
 | Docs and commit message | `/rcrdk-docs-with-commit-message` |
 | CI or deploy change | `/rcrdk-update-pipeline` |
