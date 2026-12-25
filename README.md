@@ -9,7 +9,7 @@ Agent Kit is a ready-to-copy `.claude/` folder for [Claude Code](https://code.cl
 | Part | What it does | When it works |
 | --- | --- | --- |
 | [38 skills](#skills) | Steps for one kind of task, such as planning or fixing a bug | You type `/rcrdk-…`, or Claude picks one that matches |
-| [33 rules](#rules) | Standards for code, tests, docs, and security | One loads always, the others with matching files |
+| [34 rules](#rules) | Standards for code, tests, docs, and security | One loads always, the others with matching files |
 | [2 agents](#agents) | Independent code and security reviews | A skill starts them, or you ask |
 | [1 hook and permissions](#hook-and-permissions) | Ask before risky Git commands, and block `.env` files | On every matching action |
 | [3 MCP servers](#mcp-servers) | Search the code graph and control a browser | Optional; you install them |
@@ -79,6 +79,12 @@ flowchart LR
   E -.->|issues| C
 ```
 
+Plans with three or more steps are saved as a checklist, in `docs/plans/` unless the project has its own folder. Claude ticks each step when its check passes, so a new session can continue where the last one stopped:
+
+```text
+/rcrdk-implement continue docs/plans/checkout-coupon.md
+```
+
 Small changes need fewer steps. More paths are in [flows and adoption](docs/flows-and-adoption.md).
 
 ## Skills
@@ -92,7 +98,7 @@ A skill is a set of steps for one kind of task. Type `/rcrdk-` in Claude Code to
 | `/rcrdk-clarify-requirements` | Asks one question at a time, then writes scope, behavior, and done criteria | A request is vague or has several readings |
 | `/rcrdk-prioritize-product` | Weighs value, scope, and order between features | You are deciding what to build next |
 | `/rcrdk-design-architecture` | Compares approaches and sets boundaries and interfaces, without feature code | The structure is undecided, or a change crosses modules |
-| `/rcrdk-plan-task` | Breaks work into steps with files and checks | A task has several steps, or the order is risky |
+| `/rcrdk-plan-task` | Breaks work into a saved checklist of steps and subtasks, with files and checks | A task has several steps, or the order is risky |
 | `/rcrdk-modern-web` | Finds current HTML, CSS, and browser API guidance, with support and fallbacks | You plan, build, or review browser code |
 
 ### Build
@@ -166,7 +172,7 @@ A rule is a standard Claude follows while it works. Only `core` loads in every s
 
 | Rule | What it is for |
 | --- | --- |
-| [`core`](.claude/rules/rcrdk/core.md) | Engineering basics, Git and GitHub limits, how to find code, security, honest delivery, and the Strict and Lean workflows |
+| [`core`](.claude/rules/rcrdk/core.md) | Engineering basics, Git and GitHub limits, how to find code, when to use subagents, security, honest delivery, and the Strict and Lean workflows |
 
 ### Loaded with matching files
 
@@ -234,11 +240,12 @@ Open a group to see its rules.
 </details>
 
 <details>
-<summary><strong>Other files</strong> · 3 rules</summary>
+<summary><strong>Other files</strong> · 4 rules</summary>
 
 | Rule | What it is for |
 | --- | --- |
 | [`documentation`](.claude/rules/rcrdk/documentation.md) | What to document and when. Loads for `docs/` and Markdown |
+| [`task-plans`](.claude/rules/rcrdk/task-plans.md) | Where plans are saved, and when a step is ticked. Loads for `plans/` folders |
 | [`package-installation`](.claude/rules/rcrdk/package-installation.md) | Ask before changing dependencies, and pin versions. Loads for `package.json` |
 | [`writing-rules`](.claude/rules/rcrdk/writing-rules.md) | How to write a rule. Loads for `.claude/rules/` |
 
@@ -258,6 +265,8 @@ An agent, or subagent, works in its own context and returns only its findings. T
 `/rcrdk-review-code-and-security` starts both at the same time. To start one, ask for it by name: "use rcrdk-reviewer on this branch".
 
 Both can only read and search files. They cannot edit, run commands, or use MCP servers, so Claude passes them the diff.
+
+Claude can also give large, independent steps of a plan to general subagents. The rule for when is in [core](.claude/rules/rcrdk/core.md).
 
 ## MCP servers
 

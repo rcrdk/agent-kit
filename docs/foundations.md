@@ -8,7 +8,7 @@ How the pieces of agent-kit work together. The full lists are in the [README](..
 | --- | --- | --- |
 | Rules | What does good look like? | `core.md` always, the others for matching files |
 | Skills | How is this task done? | When you type the command, or when Claude matches the description |
-| Subagents | Who checks it with fresh eyes? | When a skill starts them |
+| Subagents | Who checks it with fresh eyes? | When a skill starts them, or for large independent steps |
 | Hook and permissions | What must not happen by accident? | On every Bash command |
 
 ```mermaid
