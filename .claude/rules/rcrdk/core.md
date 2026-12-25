@@ -45,7 +45,7 @@ When the Codebase Memory MCP is available, ask the graph before opening files. I
 2. `get_code_snippet` for one symbol instead of its whole file.
 3. Read a file when you will edit it, when it is not code, or when the graph cannot answer. Go one dependency level at a time.
 
-The index can be behind the code, so confirm in the file before editing or reporting a finding. If the project is not indexed, run `index_repository` once. When the server is unavailable, search normally.
+The index can be behind the code, so confirm in the file before editing or reporting a finding. If the project is not indexed, run `index_repository` once, with `persistence: false` so that the index stays outside the repository. When the server is unavailable, search normally.
 
 Before working in an area, read its page in `docs/` if there is one. Update that page in the same change when behavior, routes, or architecture change.
 
