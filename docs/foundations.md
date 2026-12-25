@@ -1,66 +1,54 @@
 # Foundations
 
-How agent-kit relates to Cursor and a consuming app. Tables for humans live in the [README](../README.md).
+How the pieces of agent-kit work together. The full lists are in the [README](../README.md).
 
-## Kit ↔ Cursor ↔ consumer
+## The pieces
+
+| Piece | Answers | Loaded |
+| --- | --- | --- |
+| Rules | What does good look like? | `core.md` always, the others for matching files |
+| Skills | How is this task done? | When you type the command, or when Claude matches the description |
+| Subagents | Who checks it with fresh eyes? | When a skill starts them |
+| Hook and permissions | What must not happen by accident? | On every Bash command |
 
 ```mermaid
 flowchart LR
-  subgraph kit [agent-kit repository]
-    rules[rules/*.mdc]
-    personas[personas/*.md]
-    commands[commands/*.md]
-    skills[skills/*/SKILL.md]
-  end
-  subgraph consumer [consumer repo]
-    ar[agents/rules]
-    ap[agents/personas]
-    ac[agents/commands]
-    as[agents/skills]
-  end
-  subgraph cursor [Cursor]
-    cr[.cursor/rules]
-    ca[.cursor/agents]
-    cc[.cursor/commands]
-    cs[.cursor/skills]
-  end
-  subgraph claude [Claude Code]
-    cla[.claude/agents]
-  end
-  rules --> ar --> cr
-  personas --> ap --> ca
-  ap --> cla
-  commands --> ac --> cc
-  skills --> as --> cs
+  request[Your request] --> skill["Skill: /rcrdk-*"]
+  core[core.md] --> skill
+  project[project.md] --> skill
+  skill -->|opens files| scoped[Scoped rules]
+  skill -->|links to| scoped
+  skill --> bash[Bash command]
+  bash --> guard{Hook and permissions}
+  guard --> result[Runs, asks, or is blocked]
 ```
 
-Kit content is **copied into** the consumer under `agents/` as committed files — the left-hand arrows are a one-time copy, not a live link. The consumer's own `setup:agent-links` then points `.cursor/*` and `.claude/*` at those folders.
+## How skills use rules
 
-## Role separation
+1. `core.md` is always loaded, so every skill follows it.
+2. Scoped rules load when Claude opens a matching file, whichever skill is running.
+3. Skills that need a rule before any file is open link to it. A review that only reads a diff would otherwise miss it.
 
-| Phase | Persona | Job |
-| ----- | ------- | --- |
-| Context | `/intake` | README → `project.mdc` |
-| Design structure | `/architect` | System/module shape — no feature code |
-| Spec | `/plan` | Ordered steps + Strict/Lean handoff — no implementation |
-| Build | `/do` | Implement against the plan |
-| Diagnose | `/debug` | Root cause + minimal fix |
-| Quality | `/test`, `/review`, `/secure` | Tests, code review, security gate |
-| Polish | `/refactor`, `/doc`, `/git` | Structure, docs, SCM |
+A standard is written once, in a rule. Skills link to it.
 
-Do not collapse plan and implement into one vague pass when the work is ambiguous — use `/plan` then `/do` (or `/rcrdk-full-delivery` for a Strict one-shot).
+## One job per skill
 
-## Spec-first (light SDD)
+| Phase | Skill | Does not |
+| --- | --- | --- |
+| Context | `/rcrdk-setup-project` | Change code |
+| Structure | `/rcrdk-design-architecture` | Write feature code |
+| Steps | `/rcrdk-plan-task` | Write code |
+| Build | `/rcrdk-implement` | Widen the scope |
+| Diagnose | `/rcrdk-find-root-cause` | Apply the fix |
+| Check | `/rcrdk-write-tests`, `/rcrdk-review-code`, `/rcrdk-review-security` | Reviews do not edit code |
+| Finish | `/rcrdk-verify-fix`, `/rcrdk-summarize-delivery` | Claim more than the evidence shows |
 
-1. Prefer a short written plan before non-trivial code.
-2. Handoff checkboxes mirror **Strict** or **Lean** from `project.mdc` / [`workflow-orchestrator`](../rules/workflow-orchestrator.mdc).
-3. `/secure` is never implicit when the change touches a sensitive surface.
+When work is unclear, plan before implementing.
 
 ## Honest delivery
 
-[`honest-delivery`](../rules/honest-delivery.mdc) is always on: symptom / cause / evidence before claiming “fixed”, then the four close sections. See also `/rcrdk-honest-close`.
+Nothing is called fixed until symptom, cause, and evidence agree. [core.md](../.claude/rules/rcrdk/core.md) holds the short version and [honest delivery](../.claude/skills/rcrdk-verify-fix/references/honest-delivery.md) the full one.
 
-## Further reading
+## Why one copied folder
 
-- [Flows and adoption](flows-and-adoption.md)
-- [README](../README.md) — full tables (personas, macros, coding rules)
+Each project owns its copy and can change it. Nothing is fetched or linked, so a fresh clone works at once. File hashes in `agent-kit.json` make later updates safe.
