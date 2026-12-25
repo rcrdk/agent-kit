@@ -1,28 +1,24 @@
 #!/usr/bin/env node
 /**
- * Validate the kit's conventions.
+ * Validate the kit's conventions. Reports problems and exits 1 when there are any.
  *
- *   node scripts/check-kit.mjs           Report problems; exit 1 when there are any
- *   node scripts/check-kit.mjs --write   Refresh the hashes in .claude/agent-kit.json first
+ *   node scripts/check-kit.mjs
  */
 
-import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-
-import { buildManifest, MANIFEST_FILE, WORKTREES_FOLDER } from './lib/manifest.mjs'
 
 const CORE_RULE = '.claude/rules/rcrdk/core.md'
 const MAX_CORE_BYTES = 8192
 const MAX_DESCRIPTION_LENGTH = 300
-const DEFAULT_VERSION = '1.0.0'
 const SKIPPED_PATHS = new Set([
 	'.git',
 	'node_modules',
 	'docs/superpowers',
 	'.codebase-memory',
 	'.superpowers',
-	`.claude/${WORKTREES_FOLDER}`,
+	'.claude/worktrees',
 ])
 
 const TOOL_PATTERNS = [
@@ -138,19 +134,6 @@ const checkKitText = (path, content) => {
 	].filter(Boolean)
 }
 
-const checkManifest = (root) => {
-	const manifestPath = join(root, '.claude', MANIFEST_FILE)
-	if (!existsSync(manifestPath)) return [`${MANIFEST_FILE}: missing — run check-kit.mjs --write`]
-
-	const recorded = JSON.parse(readFileSync(manifestPath, 'utf8')).files
-	const current = buildManifest(join(root, '.claude'), '').files
-	const paths = [...new Set([...Object.keys(recorded), ...Object.keys(current)])]
-
-	return paths
-		.filter((path) => recorded[path] !== current[path])
-		.map((path) => `${MANIFEST_FILE}: stale hash for ${path} — run check-kit.mjs --write`)
-}
-
 export const checkKit = (root) => {
 	const entries = walk(root)
 	const files = entries.filter((entry) => !entry.isSymlink).map((entry) => entry.path)
@@ -180,21 +163,11 @@ export const checkKit = (root) => {
 			].map((problem) => `${path}: ${problem}`)
 		})
 
-	return [...structureProblems, ...contentProblems, ...checkManifest(root)]
-}
-
-const writeManifest = (root) => {
-	const path = join(root, '.claude', MANIFEST_FILE)
-	const version = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).version : DEFAULT_VERSION
-
-	writeFileSync(path, `${JSON.stringify(buildManifest(join(root, '.claude'), version), null, '\t')}\n`)
+	return [...structureProblems, ...contentProblems]
 }
 
 const main = () => {
 	const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-
-	if (process.argv.includes('--write')) writeManifest(root)
-
 	const problems = checkKit(root)
 
 	if (problems.length === 0) {
