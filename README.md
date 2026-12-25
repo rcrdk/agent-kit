@@ -143,7 +143,7 @@ Rules live in [.claude/rules/rcrdk/](.claude/rules/rcrdk/). Only [core.md](.clau
 | Every session | `core` |
 | TypeScript and React | `typescript`, `type-imports`, `imports`, `barrel-exports`, `naming-conventions`, `function-parameters`, `functional-programming`, `control-flow`, `constants-and-variables`, `optional-chaining`, `array-access`, `strict-equality`, `single-responsibility`, `file-size-limits`, `utility-functions`, `react-components` |
 | TypeScript and JavaScript | [`data-fetching`](.claude/rules/rcrdk/data-fetching.md) (no N+1 requests), `security` |
-| `src/**` (`project-structure` also for `app/**`) | `project-structure`, `file-naming`, `deduplication` |
+| `**/src/**` (`project-structure` also for `app/**`) | `project-structure`, `file-naming`, `deduplication` |
 | `*.spec.ts`, `*.spec.tsx` | `test-runner`, `test-approach`, `test-naming-and-structure`, `test-organization`, `test-mocks`, `test-date-mocks`, `test-element-selection`, `test-fixing` |
 | Docs and Markdown | `documentation` |
 | `package.json` | `package-installation` |
