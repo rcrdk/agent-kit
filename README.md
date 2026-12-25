@@ -1,6 +1,6 @@
 # Agent Kit
 
-A ready-to-copy `.claude/` folder for [Claude Code](https://code.claude.com/docs), made for rcrdk TypeScript and React projects. It adds 37 `/rcrdk-*` skills, coding rules that load when they are relevant, two read-only reviewers, and a guard for risky Git and GitHub commands.
+A ready-to-copy `.claude/` folder for [Claude Code](https://code.claude.com/docs), made for rcrdk TypeScript and React projects. It adds 38 `/rcrdk-*` skills, coding rules that load when they are relevant, two read-only reviewers, and a guard for risky Git and GitHub commands.
 
 Everything is a real file. There are no symlinks, no build step, and nothing to run after cloning a project that uses it.
 
@@ -81,6 +81,7 @@ Type `/rcrdk-` in Claude Code to see them. Claude can also start the unmarked on
 | `/rcrdk-design-architecture` | Decide structure and boundaries, no feature code |
 | `/rcrdk-plan-task` | Plan steps, files, and checks |
 | `/rcrdk-implement` | Write the code |
+| `/rcrdk-modern-web` | Look up current HTML, CSS, and browser API guidance |
 | `/rcrdk-find-root-cause` | Diagnose a bug and propose a fix |
 | `/rcrdk-write-tests` | Add tests and edge cases |
 | `/rcrdk-tdd` | Test first, then code |

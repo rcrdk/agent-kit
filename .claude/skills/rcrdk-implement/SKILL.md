@@ -14,6 +14,8 @@ Write complete, working code for what was agreed. No pseudocode, and no "you cou
 3. State assumptions. If critical information is missing, ask one question and stop. If it follows from the context, say what you assumed and continue.
 4. If the request mixes UX, data, and backend work, list them and implement only the agreed one.
 
+For HTML, CSS, or browser APIs, run `/rcrdk-modern-web` before writing.
+
 If `.claude/rules/project.md` names a design system, use its components and tokens. If its source is missing, ask how to reach it; do not invent one.
 
 ## While writing
