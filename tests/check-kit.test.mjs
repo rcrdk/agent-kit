@@ -9,7 +9,21 @@ import { checkKit } from '../scripts/check-kit.mjs'
 const skill = ({ name, description = 'Does a thing. Use when testing.', extra = '', body = '' }) =>
 	`---\nname: ${name}\ndescription: ${description}\n${extra}---\n\n# Title\n\n${body}\n`
 
+const README = [
+	'[2 skills](#skills) [2 rules](#rules)',
+	'| `/rcrdk-on` | a |',
+	'| `/rcrdk-off` 👤 | b |',
+	'| [`core`](.claude/rules/rcrdk/core.md) | c |',
+	'<summary>TypeScript · 1 rules</summary>',
+	'| [`scoped`](.claude/rules/rcrdk/scoped.md) | d |',
+	'</details>',
+	'',
+].join('\n')
+
+const agent = (tools) => ({ '.claude/agents/rcrdk-a.md': `---\nname: rcrdk-a\n${tools}skills:\n  - rcrdk-on\n---\n` })
+
 const BASE_FILES = {
+	'README.md': README,
 	'.claude/settings.json': '{}\n',
 	'.claude/rules/rcrdk/core.md': '# Core\n',
 	'.claude/rules/rcrdk/scoped.md': "---\npaths:\n  - '**/*.ts'\n---\n\n# Scoped\n",
@@ -51,6 +65,17 @@ const REJECTED = [
 	['rejects unknown skill reference', withSkill({ body: 'See `/rcrdk-nope`' }), /rcrdk-nope/],
 	['rejects plugin references', withSkill({ body: 'Load superpowers:tdd' }), /superpowers:/],
 	['rejects running a disabled skill', withSkill({ body: 'Run `/rcrdk-off`' }), /rcrdk-off/],
+	['rejects broken settings', { '.claude/settings.json': '{bad' }, /not valid JSON/],
+	['rejects a missing hook file', { '.claude/settings.json': '{"a":"${CLAUDE_PROJECT_DIR}/.claude/hooks/x.mjs"}' }, /x\.mjs/],
+	['rejects a broken JSON template', { '.claude/skills/rcrdk-on/templates/a.json': '{' }, /not valid JSON/],
+	['rejects a missing template', { '.claude/skills/rcrdk-on/templates/README.md': '| `a` | `b.json` | `c` |\n' }, /b\.json/],
+	['rejects an agent that can change things', agent('tools: Read, Bash\n'), /Bash is not read-only/],
+	['rejects an agent without a tools list', agent(''), /no tools list/],
+	['rejects an unlisted skill', { 'README.md': README.replace('| `/rcrdk-on` | a |', '') }, /rcrdk-on is not in/],
+	['rejects a wrong 👤 mark', { 'README.md': README.replace(' 👤', '') }, /👤 mark of rcrdk-off/],
+	['rejects an unlisted rule', { 'README.md': README.replace(/.*`scoped`.*/, '') }, /scoped is not in/],
+	['rejects a wrong total', { 'README.md': README.replace('2 rules', '9 rules') }, /says 9 rules/],
+	['rejects a wrong group total', { 'README.md': README.replace('· 1 rules', '· 5 rules') }, /group says 5/],
 	['rejects hardcoded package manager', withSkill({ body: 'Type pnpm test' }), /pnpm/],
 ]
 
@@ -64,6 +89,10 @@ for (const [name, overrides, pattern] of REJECTED) {
 	})
 }
 
+test('accepts a read-only agent', () => {
+	assert.deepEqual(checkKit(makeKit(agent('tools: Read, Grep, Glob\n'))), [])
+})
+
 test('rejects symlinks', () => {
 	const root = makeKit()
 	symlinkSync('core.md', join(root, '.claude/rules/rcrdk/link.md'))
@@ -75,7 +104,7 @@ test('allows suggesting a disabled skill', () => {
 })
 
 test('allows docs for people to say "run" for a disabled skill', () => {
-	assert.deepEqual(checkKit(makeKit({ 'README.md': 'Run `/rcrdk-off`\n' })), [])
+	assert.deepEqual(checkKit(makeKit({ 'docs/a.md': 'Run `/rcrdk-off`\n' })), [])
 })
 
 test('ignores links and references inside code blocks', () => {
