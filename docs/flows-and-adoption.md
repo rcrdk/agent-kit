@@ -11,7 +11,7 @@
 | Vague request | `/rcrdk-clarify-requirements` → `/rcrdk-plan-task` |
 | Choosing between features | `/rcrdk-prioritize-product` → `/rcrdk-plan-task` |
 | Before merging | `/rcrdk-check-project-rules`, then `/rcrdk-review-code-and-security` |
-| HTML, CSS, or browser API work | `/rcrdk-modern-web`, then `/rcrdk-implement` |
+| HTML, CSS, or browser API work | `/rcrdk-modern-web`, then `/rcrdk-implement`. Planning and code review also suggest it |
 | Slow page or endpoint | `/rcrdk-optimize-performance` |
 | Docs and commit message | `/rcrdk-docs-with-commit-message` |
 | CI or deploy change | `/rcrdk-update-pipeline` |
@@ -40,10 +40,10 @@ Strict or Lean is set in `.claude/rules/project.md`. Sensitive surfaces are list
 
 ## Adopting the kit
 
-1. Copy or install it. See the [quick start](../README.md#quick-start).
+1. Ask a Claude session to install it. See [how to use](../README.md#how-to-use).
 2. Run `/rcrdk-setup-project` and check the values it marks as inferred.
 3. Agree on Strict or Lean.
-4. Optional: `/rcrdk-setup-dev-tools` and `/rcrdk-index-codebase`.
+4. Optional: `/rcrdk-setup-dev-tools`, `/rcrdk-index-codebase`, and [browser control](browser-control.md).
 5. Commit `.claude/` and `CLAUDE.md`.
 
 ## Moving from the old layout
@@ -53,7 +53,7 @@ Older versions kept content in `agents/` and linked `.claude/` and `.cursor/` to
 1. Remove the links in `.claude/` and `.cursor/`, and the `CLAUDE.md` and `.cursorrules` links. The content stays in `agents/`.
 2. Move files that exist only in this project out of `agents/`. Project rules go to `.claude/rules/`, as `.md` with `paths`. Project skills go to `.claude/skills/`.
 3. Compare kit files the project edited with the new versions, and carry over what still matters.
-4. Run the installer.
+4. Install the kit as described in [how to use](../README.md#how-to-use).
 5. Rename `AGENTS.md` to `CLAUDE.md`, and remove the block between the `agent-kit-rules` markers and links into `agents/`.
 6. Move `project.mdc` to `.claude/rules/project.md`, without its front matter.
 7. Delete `agents/`, `scripts/setup-agent-links.mjs`, and the `setup:agent-links` script and anything that calls it, such as `predev`.
