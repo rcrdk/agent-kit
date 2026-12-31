@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -39,6 +42,19 @@ const CASES = {
 		'git branch --list -a',
 		'git checkout main',
 		'git checkout -b feat/x',
+		'git checkout -b fix/a.ts origin/main',
+		'git checkout --track origin/feat/x',
+		'git checkout main 2>/dev/null',
+		'git checkout main > out.txt',
+		'git checkout 1.x',
+		'git checkout v1.2.3',
+		'git switch main',
+		'git switch -c feat/x',
+		'git branch -m new-name',
+		'git branch feat/x main',
+		'git branch --format "%(refname)"',
+		'git worktree remove ../app-x',
+		'git worktree add -f ../app-x',
 		'git restore --staged src/a.ts',
 		'git restore -S src/a.ts',
 		'git stash',
@@ -54,6 +70,11 @@ const CASES = {
 		'gh pr view 4 --json state',
 		'gh pr create --title "merge the delete button"',
 		'gh repo view',
+		'gh repo edit --add-topic react',
+		'gh pr close 4',
+		'gh pr close 4 -c "delete it"',
+		'gh api graphql -f query="query { viewer { login } }"',
+		'gh api graphql -f query="{ repository(name: \\"a\\") { deleteBranchOnMerge } }"',
 		'gh api repos/a/b/pulls/4',
 		'gh api repos/a/b/pulls/4/merge',
 		'gh api -X POST repos/a/b/issues',
@@ -122,6 +143,19 @@ const CASES = {
 		'git checkout .',
 		'git checkout -- src/a.ts',
 		'git checkout -f main',
+		'git checkout src/a.ts',
+		'git checkout README.md 2>/dev/null',
+		'git checkout HEAD~1 src/a',
+		'git checkout tests',
+		'git checkout -B main',
+		'git switch -C main',
+		'git switch --force-create main',
+		'git branch -f main HEAD~3',
+		'git branch -M main',
+		'git branch -C a b',
+		'git reset --merge',
+		'git worktree remove --force ../app-x',
+		'git worktree remove -f ../app-x',
 		'git switch --discard-changes main',
 		'git restore src/a.ts',
 		'git restore --staged --worktree src/a.ts',
@@ -133,6 +167,14 @@ const CASES = {
 		'cd app && gh pr merge',
 		'gh repo delete a/b --yes',
 		'gh release delete v1',
+		'gh pr close 4 --delete-branch',
+		'gh pr close 4 -d',
+		'gh repo archive a/b',
+		'gh repo edit --visibility private',
+		'gh repo edit a/b --visibility=public',
+		'gh api graphql -f query="mutation { mergePullRequest(input: {}) { clientMutationId } }"',
+		'gh api graphql -f query="mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }"',
+		'gh api graphql -f query="mutation { deleteRef(input: {}) { clientMutationId } }"',
 		'gh api -X DELETE repos/a/b',
 		'gh api --method=delete repos/a/b',
 		'gh api -XDELETE repos/a/b',
@@ -147,6 +189,14 @@ for (const [decision, commands] of Object.entries(CASES)) {
 		})
 	}
 }
+
+test('looks for checked out files in the given folder', () => {
+	const folder = mkdtempSync(join(tmpdir(), 'guard-bash-'))
+	writeFileSync(join(folder, 'Makefile'), '')
+
+	assert.equal(evaluateCommand('git checkout Makefile', folder).decision, 'ask')
+	assert.equal(evaluateCommand('git checkout Makefile', tmpdir()).decision, 'allow')
+})
 
 const runHook = (input) => spawnSync('node', [HOOK_PATH], { input, encoding: 'utf8' })
 

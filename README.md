@@ -108,8 +108,8 @@ A skill is a set of steps for one kind of task. Type `/rcrdk-` in Claude Code to
 | `/rcrdk-implement` | Writes complete, working code | The requirement is clear |
 | `/rcrdk-tdd` | Failing test, minimum code, then cleanup | Logic is critical or has many edge cases |
 | `/rcrdk-write-tests` | Adds tests, with edge cases and failures | Existing or changed code lacks tests |
-| `/rcrdk-refactor-code` | Restructures without changing behavior | Working code is hard to read or duplicated |
-| `/rcrdk-clean-code` | Removes vague names, obvious comments, and needless abstractions | Code works but looks generated or overcomplicated |
+| `/rcrdk-refactor-code` | Splits, moves, and deduplicates code across functions and files, without changing behavior | Working code is duplicated, too long, or badly divided |
+| `/rcrdk-clean-code` | Cleans in place: vague names, obvious comments, and needless abstractions | Working code looks generated or overcomplicated |
 | `/rcrdk-write-docs` | Writes READMEs, feature docs, JSDoc, and decision records | Documentation is missing or out of date |
 | `/rcrdk-manage-git` | Handles branches, commits, pull requests, and conflicts | You ask for Git or GitHub work |
 
@@ -219,7 +219,7 @@ Open a group to see its rules.
 </details>
 
 <details>
-<summary><strong>Tests: <code>*.spec.ts</code> and <code>*.spec.tsx</code></strong> · 8 rules</summary>
+<summary><strong>Tests: <code>*.spec.*</code> and <code>*.test.*</code></strong> · 8 rules</summary>
 
 | Rule | What it is for |
 | --- | --- |
@@ -239,7 +239,7 @@ Open a group to see its rules.
 
 | Rule | What it is for |
 | --- | --- |
-| [`documentation`](.claude/rules/rcrdk/documentation.md) | What to document and when. Loads for `docs/` and Markdown |
+| [`documentation`](.claude/rules/rcrdk/documentation.md) | What to document and when. Loads for `docs/` |
 | [`task-plans`](.claude/rules/rcrdk/task-plans.md) | Where plans are saved, and when a step is ticked. Loads for `plans/` folders |
 | [`package-installation`](.claude/rules/rcrdk/package-installation.md) | Ask before changing dependencies, and pin versions. Loads for `package.json` |
 | [`writing-rules`](.claude/rules/rcrdk/writing-rules.md) | How to write a rule. Loads for `.claude/rules/` |
@@ -282,9 +282,10 @@ An MCP server gives Claude extra tools. These are the ones the kit is written to
 | Command | Result |
 | --- | --- |
 | Skipping Git hooks: `--no-verify`, `HUSKY=0`, `core.hooksPath` | Asks you |
-| Force pushes, and deleting remote branches | Asks you |
-| Discarding local work: `git reset --hard`, `git clean -f`, `git branch -D`, `git checkout -- <file>`, `git restore`, `git stash drop` | Asks you |
+| Force pushes, and deleting remote branches, also with `gh pr close --delete-branch` | Asks you |
+| Discarding local work: `git reset --hard`, `git clean -f`, `git checkout <file>`, `git restore`, `git stash drop`, `git worktree remove --force`, and deleting or overwriting a branch with `git branch -D`, `-f`, or `-M`, `git checkout -B`, or `git switch -C` | Asks you |
 | `gh pr merge`, `gh repo delete` and other `gh … delete` commands, and the same through `gh api` | Asks you |
+| `gh repo archive`, `gh repo edit --visibility` | Asks you |
 | Reading or editing `.env`, `.env.local`, `.env.*.local`, and `.env.` with `production`, `prod`, `staging`, `preview`, `development`, `dev`, or `test` | Blocked by `permissions.deny`, at any depth. `.env.example` stays readable |
 | `git commit`, `git push` | Asks you, through `permissions.ask`, or the hook for `git -C <dir> commit` |
 

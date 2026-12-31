@@ -30,7 +30,8 @@ flowchart TD
   D --> E["/rcrdk-implement"]
   E --> F["/rcrdk-find-root-cause, if something fails"]
   F --> G["/rcrdk-write-tests"]
-  G --> H["/rcrdk-review-code"]
+  G --> R["/rcrdk-refactor-code, if useful"]
+  R --> H["/rcrdk-review-code"]
   H --> I{Sensitive surface?}
   I -->|yes| J["/rcrdk-review-security"]
   I -->|no| K["/rcrdk-summarize-delivery"]
