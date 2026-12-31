@@ -14,6 +14,9 @@ const MAX_CORE_BYTES = 8192
 const MAX_DESCRIPTION_LENGTH = 300
 const AGENT_TOOLS = new Set(['Read', 'Grep', 'Glob'])
 const SETTINGS = '.claude/settings.json'
+const README = 'README.md'
+const SKILLS_DOC = 'docs/skills.md'
+const RULES_DOC = 'docs/rules.md'
 const SKIPPED_PATHS = new Set([
 	'.git',
 	'node_modules',
@@ -181,28 +184,37 @@ const checkTemplateTable = (root, path, content) =>
 		.filter((target) => !existsSync(join(root, dirname(path), target)))
 		.map((target) => `template does not exist → ${target}`)
 
+/** The README states the totals. The lists are in the docs. */
 const checkReadme = ({ content, skills, rules }) => {
-	const listedSkills = new Map(
-		[...content.matchAll(/^\| `\/(rcrdk-[a-z-]+)`( 👤)? \|/gm)].map((match) => [match[1], Boolean(match[2])]),
-	)
-	const listedRules = new Set(
-		[...content.matchAll(/^\| \[`[^`]+`\]\(\.claude\/rules\/rcrdk\/([a-z-]+)\.md\)/gm)].map((match) => match[1]),
-	)
 	const totals = [
 		['skills', skills.size],
 		['rules', rules.length],
 	]
 
+	return totals.flatMap(([label, total]) => {
+		const stated = content.match(new RegExp(`\\[(\\d+) ${label}\\]`))?.[1]
+		return stated && Number(stated) !== total ? [`says ${stated} ${label}, but there are ${total}`] : []
+	})
+}
+
+const checkSkillsDoc = (content, skills) => {
+	const listedSkills = new Map(
+		[...content.matchAll(/^\| `\/(rcrdk-[a-z-]+)`( 👤)? \|/gm)].map((match) => [match[1], Boolean(match[2])]),
+	)
+
+	return [...skills].flatMap(([name, { isDisabled }]) => {
+		if (!listedSkills.has(name)) return [`skill ${name} is not in the tables`]
+		return listedSkills.get(name) === isDisabled ? [] : [`👤 mark of ${name} does not match its front matter`]
+	})
+}
+
+const checkRulesDoc = (content, rules) => {
+	const listedRules = new Set(
+		[...content.matchAll(/^\| \[`[^`]+`\]\(\.\.\/\.claude\/rules\/rcrdk\/([a-z-]+)\.md\)/gm)].map((match) => match[1]),
+	)
+
 	return [
-		...[...skills].flatMap(([name, { isDisabled }]) => {
-			if (!listedSkills.has(name)) return [`skill ${name} is not in the tables`]
-			return listedSkills.get(name) === isDisabled ? [] : [`👤 mark of ${name} does not match its front matter`]
-		}),
 		...rules.filter((name) => !listedRules.has(name)).map((name) => `rule ${name} is not in the tables`),
-		...totals.flatMap(([label, total]) => {
-			const stated = content.match(new RegExp(`\\[(\\d+) ${label}\\]`))?.[1]
-			return stated && Number(stated) !== total ? [`says ${stated} ${label}, but there are ${total}`] : []
-		}),
 		...[...content.matchAll(/· (\d+) rules<\/summary>([\s\S]*?)<\/details>/g)].flatMap(([, stated, table]) => {
 			const total = table.match(/^\| \[`/gm)?.length ?? 0
 			return Number(stated) === total ? [] : [`a group says ${stated} rules, but lists ${total}`]
@@ -253,11 +265,13 @@ export const checkKit = (root) => {
 			...(path === SETTINGS ? checkHooks(root, read(path)) : []),
 			...(isAgent ? checkAgent(read(path), skills) : []),
 			...(isTemplateTable ? checkTemplateTable(root, path, read(path)) : []),
-			...(path === 'README.md' ? checkReadme({ content: read(path), skills, rules }) : []),
+			...(path === README ? checkReadme({ content: read(path), skills, rules }) : []),
+			...(path === SKILLS_DOC ? checkSkillsDoc(read(path), skills) : []),
+			...(path === RULES_DOC ? checkRulesDoc(read(path), rules) : []),
 		].map((problem) => `${path}: ${problem}`)
 	})
 
-	const missingProblems = [SETTINGS, 'README.md']
+	const missingProblems = [SETTINGS, README, SKILLS_DOC, RULES_DOC]
 		.filter((path) => !files.includes(path))
 		.map((path) => `${path}: is missing`)
 

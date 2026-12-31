@@ -1,6 +1,6 @@
 # Foundations
 
-How the pieces of agent-kit work together. The full lists are in the [README](../README.md).
+How the pieces of agent-kit work together. The full lists are in [skills](skills.md) and [rules](rules.md).
 
 ## The pieces
 

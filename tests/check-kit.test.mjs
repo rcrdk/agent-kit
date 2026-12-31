@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -9,13 +9,14 @@ import { checkKit } from '../scripts/check-kit.mjs'
 const skill = ({ name, description = 'Does a thing. Use when testing.', extra = '', body = '' }) =>
 	`---\nname: ${name}\ndescription: ${description}\n${extra}---\n\n# Title\n\n${body}\n`
 
-const README = [
-	'[2 skills](#skills) [2 rules](#rules)',
-	'| `/rcrdk-on` | a |',
-	'| `/rcrdk-off` 👤 | b |',
-	'| [`core`](.claude/rules/rcrdk/core.md) | c |',
+const README = '[2 skills](docs/skills.md) [2 rules](docs/rules.md)\n'
+
+const SKILLS_DOC = ['| `/rcrdk-on` | a |', '| `/rcrdk-off` 👤 | b |', ''].join('\n')
+
+const RULES_DOC = [
+	'| [`core`](../.claude/rules/rcrdk/core.md) | c |',
 	'<summary>TypeScript · 1 rules</summary>',
-	'| [`scoped`](.claude/rules/rcrdk/scoped.md) | d |',
+	'| [`scoped`](../.claude/rules/rcrdk/scoped.md) | d |',
 	'</details>',
 	'',
 ].join('\n')
@@ -24,6 +25,8 @@ const agent = (tools) => ({ '.claude/agents/rcrdk-a.md': `---\nname: rcrdk-a\n${
 
 const BASE_FILES = {
 	'README.md': README,
+	'docs/skills.md': SKILLS_DOC,
+	'docs/rules.md': RULES_DOC,
 	'.claude/settings.json': '{}\n',
 	'.claude/rules/rcrdk/core.md': '# Core\n',
 	'.claude/rules/rcrdk/scoped.md': "---\npaths:\n  - '**/*.ts'\n---\n\n# Scoped\n",
@@ -74,11 +77,11 @@ const REJECTED = [
 	['rejects a missing template', { '.claude/skills/rcrdk-on/templates/README.md': '| `a` | `b.json` | `c` |\n' }, /b\.json/],
 	['rejects an agent that can change things', agent('tools: Read, Bash\n'), /Bash is not read-only/],
 	['rejects an agent without a tools list', agent(''), /no tools list/],
-	['rejects an unlisted skill', { 'README.md': README.replace('| `/rcrdk-on` | a |', '') }, /rcrdk-on is not in/],
-	['rejects a wrong 👤 mark', { 'README.md': README.replace(' 👤', '') }, /👤 mark of rcrdk-off/],
-	['rejects an unlisted rule', { 'README.md': README.replace(/.*`scoped`.*/, '') }, /scoped is not in/],
+	['rejects an unlisted skill', { 'docs/skills.md': SKILLS_DOC.replace('| `/rcrdk-on` | a |', '') }, /rcrdk-on is not in/],
+	['rejects a wrong 👤 mark', { 'docs/skills.md': SKILLS_DOC.replace(' 👤', '') }, /👤 mark of rcrdk-off/],
+	['rejects an unlisted rule', { 'docs/rules.md': RULES_DOC.replace(/.*`scoped`.*/, '') }, /scoped is not in/],
 	['rejects a wrong total', { 'README.md': README.replace('2 rules', '9 rules') }, /says 9 rules/],
-	['rejects a wrong group total', { 'README.md': README.replace('· 1 rules', '· 5 rules') }, /group says 5/],
+	['rejects a wrong group total', { 'docs/rules.md': RULES_DOC.replace('· 1 rules', '· 5 rules') }, /group says 5/],
 	['rejects hardcoded package manager', withSkill({ body: 'Type pnpm test' }), /pnpm/],
 ]
 
@@ -94,6 +97,16 @@ for (const [name, overrides, pattern] of REJECTED) {
 
 test('accepts a read-only agent', () => {
 	assert.deepEqual(checkKit(makeKit(agent('tools: Read, Grep, Glob\n'))), [])
+})
+
+test('rejects a kit without the skill and rule lists', () => {
+	const root = makeKit()
+	rmSync(join(root, 'docs'), { recursive: true })
+
+	const problems = checkKit(root)
+
+	assert.ok(problems.includes('docs/skills.md: is missing'))
+	assert.ok(problems.includes('docs/rules.md: is missing'))
 })
 
 test('rejects symlinks', () => {
