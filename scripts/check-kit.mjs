@@ -80,6 +80,13 @@ const checkDescription = ({ description, rawDescription }) => {
 	].filter(Boolean)
 }
 
+/** An allowed tool skips the permission prompt while the skill runs, so Bash must name its commands. */
+const allowsAnyCommand = (content) => {
+	const block = content.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
+	const allowedTools = block.match(/^allowed-tools:.*(?:\n\s+-.*)*/m)?.[0] ?? ''
+	return /\bBash(?!\()|\bBash\(:?\*\)/.test(allowedTools)
+}
+
 const checkSkill = (path, content) => {
 	const directory = basename(dirname(path))
 	const frontMatter = parseFrontMatter(content)
@@ -88,6 +95,7 @@ const checkSkill = (path, content) => {
 		!directory.startsWith('rcrdk-') && 'skill directory must start with rcrdk-',
 		frontMatter.name !== directory && `name "${frontMatter.name}" must match directory "${directory}"`,
 		...checkDescription(frontMatter),
+		allowsAnyCommand(content) && 'allowed-tools has Bash without a command, such as Bash(git status:*)',
 	].filter(Boolean)
 }
 

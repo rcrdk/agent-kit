@@ -65,6 +65,9 @@ const REJECTED = [
 	['rejects unknown skill reference', withSkill({ body: 'See `/rcrdk-nope`' }), /rcrdk-nope/],
 	['rejects plugin references', withSkill({ body: 'Load superpowers:tdd' }), /superpowers:/],
 	['rejects running a disabled skill', withSkill({ body: 'Run `/rcrdk-off`' }), /rcrdk-off/],
+	['rejects unlimited Bash', withSkill({ extra: 'allowed-tools: Read, Bash, Edit\n' }), /Bash without a command/],
+	['rejects a Bash wildcard', withSkill({ extra: 'allowed-tools: Bash(*)\n' }), /Bash without a command/],
+	['rejects unlimited Bash in a list', withSkill({ extra: 'allowed-tools:\n  - Read\n  - Bash\n' }), /Bash without a command/],
 	['rejects broken settings', { '.claude/settings.json': '{bad' }, /not valid JSON/],
 	['rejects a missing hook file', { '.claude/settings.json': '{"a":"${CLAUDE_PROJECT_DIR}/.claude/hooks/x.mjs"}' }, /x\.mjs/],
 	['rejects a broken JSON template', { '.claude/skills/rcrdk-on/templates/a.json': '{' }, /not valid JSON/],
@@ -97,6 +100,10 @@ test('rejects symlinks', () => {
 	const root = makeKit()
 	symlinkSync('core.md', join(root, '.claude/rules/rcrdk/link.md'))
 	assert.ok(checkKit(root).some((problem) => /symlink/.test(problem)))
+})
+
+test('accepts Bash limited to a command', () => {
+	assert.deepEqual(checkKit(makeKit(withSkill({ extra: 'allowed-tools: Bash(git status:*), Read\n' }))), [])
 })
 
 test('allows suggesting a disabled skill', () => {
